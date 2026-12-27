@@ -19,6 +19,15 @@ function getTransporter() {
   return transporter;
 }
 
+function escapeHtml(text: string) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function sendEmail(membership: Membership, pdf: MembershipPdf) {
   const transporter = getTransporter();
   const htmlTemplate = await readFileAsync(
@@ -32,7 +41,7 @@ export async function sendEmail(membership: Membership, pdf: MembershipPdf) {
     to: membership.email,
     subject: 'Deine Beitrittserklärung zum Förderverein ist angekommen!',
     html: htmlTemplate
-      .replace('{{Recipient}}', membership.firstName)
+      .replace('{{Recipient}}', () => escapeHtml(membership.firstName))
       .replace(
         '{{title}}',
         'Beitrittserklärung zum Förderverein der SRG Stuttgart',

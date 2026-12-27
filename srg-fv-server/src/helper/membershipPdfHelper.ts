@@ -100,7 +100,7 @@ export async function generateMembershipPdf(
     .font(boldFont)
     .fontSize(20)
     .text(
-      'Beitrittserklärung zum Förderverein der Schiedsrichter-Gruppe Stuttgart e.V.',
+      'Beitrittserklärung zum Förderverein der Schiedsrichtergruppe Stuttgart e.V.',
       { align: 'center' },
     );
 
@@ -110,7 +110,7 @@ export async function generateMembershipPdf(
     .font(regularFont)
     .fontSize(10)
     .text(
-      'Hiermit erkläre ich meinen Beitritt zum Förderverein der Schiedsrichter-Gruppe Stuttgart e.V. Der Mitgliedsbeitrag beträgt 30,- EUR pro Jahr. Bei Minderjährigen ist die Unterschrift des/der Erziehungsberechtigen erforderlich.',
+      'Hiermit erkläre ich meinen Beitritt zum Förderverein der Schiedsrichtergruppe Stuttgart e.V. Der Mitgliedsbeitrag beträgt 30,- EUR pro Jahr. Bei Minderjährigen ist die Unterschrift des/der Erziehungsberechtigen erforderlich.',
     );
 
   doc.moveDown();
@@ -159,7 +159,7 @@ export async function generateMembershipPdf(
     .font(regularFont)
     .fontSize(10)
     .text(
-      'Ich ermächtige den Förderverein der Schiedsrichter-Gruppe Stuttgart e. V. den Mitgliedsbeitrag von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von dem Förderverein der Schiedsrichter-Gruppe Stuttgart e. V. auf mein Konto gezogenen Lastschriften einzulösen.',
+      'Ich ermächtige den Förderverein der Schiedsrichtergruppe Stuttgart e. V. den Mitgliedsbeitrag von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von dem Förderverein der Schiedsrichtergruppe Stuttgart e. V. auf mein Konto gezogenen Lastschriften einzulösen.',
     );
 
   doc.moveDown();

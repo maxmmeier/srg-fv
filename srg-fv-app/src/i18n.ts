@@ -14,7 +14,7 @@ i18n.use(initReactI18next).init({
         supportAssociationSrgStuttgart: 'Förderverein SRG Stuttgart',
         supportAssociationSrgStuttgartShort: 'Förderverein',
         applyForMembershipIntro:
-          'Hiermit erkläre ich meinen Beitritt zum Förderverein der Schiedsrichter-Gruppe Stuttgart e.V.\nDer Mitgliedsbeitrag beträgt 30,- EUR pro Jahr. Bei Minderjährigen ist die Unterschrift des/der Erziehungsberechtigen erforderlich.',
+          'Hiermit erkläre ich meinen Beitritt zum Förderverein der Schiedsrichtergruppe Stuttgart e.V.\nDer Mitgliedsbeitrag beträgt 30,- EUR pro Jahr. Bei Minderjährigen ist die Unterschrift des/der Erziehungsberechtigen erforderlich.',
         lastName: 'Nachname',
         lastNamePlaceholder: 'Bitte Nachname eintragen',
         firstName: 'Vorname',
@@ -42,7 +42,7 @@ i18n.use(initReactI18next).init({
         memberSignature: 'Unterschrift Mitglied / Erziehungsberechtigte/r',
         Sepa: 'SEPA Lastschriftmandat',
         SepaIntro:
-          'Ich ermächtige den Förderverein der Schiedsrichter-Gruppe Stuttgart e. V. den Mitgliedsbeitrag von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von dem Förderverein der Schiedsrichter-Gruppe Stuttgart e. V. auf mein Konto gezogenen Lastschriften einzulösen.',
+          'Ich ermächtige den Förderverein der Schiedsrichtergruppe Stuttgart e. V. den Mitgliedsbeitrag von meinem Konto mittels Lastschrift einzuziehen. Zugleich weise ich mein Kreditinstitut an, die von dem Förderverein der Schiedsrichtergruppe Stuttgart e. V. auf mein Konto gezogenen Lastschriften einzulösen.',
         SepaNotice:
           'Hinweis: Ich kann innerhalb von acht Wochen, beginnend mit dem Belastungsdatum, die Erstattung des belasteten Betrages verlangen. Es gelten dabei die mit meinem Kreditinstitut vereinbarten Bedingungen.',
         SepaInfos: 'Gläubiger-Identifikationsnummer: DE89ZZZ00001897918',

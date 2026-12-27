@@ -11,6 +11,8 @@ import { Members } from './features/members/Members.tsx';
 import { NotFound } from './shared/NotFound.tsx';
 import { Home } from './features/home/Home.tsx';
 import { AuthRequired } from './shared/AuthRequired.tsx';
+import { Privacy } from './features/legal/Privacy.tsx';
+import { Imprint } from './features/legal/Imprint.tsx';
 import { ThemeProvider } from '@mui/material/styles';
 import { theme } from './theme.ts';
 
@@ -57,7 +59,7 @@ createRoot(document.getElementById('root')!).render(
             path='datenschutz'
             element={
               <Page header={i18n.t('privacy')}>
-                <>TODO</>
+                <Privacy />
               </Page>
             }
           />
@@ -65,7 +67,7 @@ createRoot(document.getElementById('root')!).render(
             path='impressum'
             element={
               <Page header={i18n.t('imprint')}>
-                <>TODO</>
+                <Imprint />
               </Page>
             }
           />

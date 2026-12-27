@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
+import { buffer } from 'stream/consumers';
 
-export function generateMembershipPdf(membership) {
+export async function generateMembershipPdf(membership) {
   const doc = new PDFDocument({ size: 'A4' });
 
   doc.image('./src/assets/full_logo.jpg', 370, 10, {
@@ -324,7 +325,8 @@ export function generateMembershipPdf(membership) {
 
   doc.end();
 
-  const data = doc.read();
+  // pdfkit writes asynchronously, so wait until the whole document is there
+  const data = await buffer(doc);
 
   return {
     id: membership.id,

@@ -69,6 +69,7 @@ i18n.use(initReactI18next).init({
         ibanInvalidFeedback: 'Die eingegebene IBAN ist nicht valide.',
         mandateFeedback: 'Bitte Mandatsreferenz eintragen!',
         signatureFeedback: 'Bitte unterschreiben!',
+        maxLengthFeedback: 'Bitte höchstens {{max}} Zeichen eintragen!',
         login: 'Login',
         logout: 'Logout',
         members: 'Mitglieder',

@@ -14,6 +14,17 @@ import { Button } from '../../shared/buttons/Button';
 import * as z from 'zod';
 import { formatIban, validateIban } from './Iban';
 
+// Same limit as on the server
+const maxLength = 50;
+
+const accountHolderFields = [
+  'lastNameSepa',
+  'firstNameSepa',
+  'streetSepa',
+  'zipSepa',
+  'citySepa',
+] as const;
+
 type Props = Readonly<{
   submit: () => void;
 }>;
@@ -46,26 +57,30 @@ export function ApplyForm({ submit }: Props) {
     sepaSignature: '',
   };
 
+  const tooLong = t('maxLengthFeedback', { max: maxLength });
+  const requiredText = (feedback: string) =>
+    z.string().trim().min(1, t(feedback)).max(maxLength, tooLong);
+
   const ApplySchema = z
     .object({
-      lastName: z.string().min(1, t('lastNameFeedback')),
-      firstName: z.string().min(1, t('firstNameFeedback')),
-      email: z.email(t('emailFeedback')),
-      dateOfBirth: z.iso.date(),
-      street: z.string().min(1, t('streetFeedback')),
+      lastName: requiredText('lastNameFeedback'),
+      firstName: requiredText('firstNameFeedback'),
+      email: z.email(t('emailFeedback')).max(maxLength, tooLong),
+      dateOfBirth: z.iso.date(t('dateOfBirthFeedback')),
+      street: requiredText('streetFeedback'),
       zip: z.string().regex(/^\d{5}$/, t('zipFeedback')),
-      city: z.string().min(1, t('cityFeedback')),
+      city: requiredText('cityFeedback'),
       memberSignature: z.string().min(1, t('signatureFeedback')),
       isMemberNotAccountHolder: z.boolean(),
-      lastNameSepa: z.string(),
-      firstNameSepa: z.string(),
-      streetSepa: z.string(),
-      zipSepa: z.string(),
-      citySepa: z.string(),
-      bank: z.string().min(1, t('bankFeedback')),
-      bic: z.string().min(1, t('bicFeedback')),
+      lastNameSepa: z.string().trim(),
+      firstNameSepa: z.string().trim(),
+      streetSepa: z.string().trim(),
+      zipSepa: z.string().trim(),
+      citySepa: z.string().trim(),
+      bank: requiredText('bankFeedback'),
+      bic: requiredText('bicFeedback'),
       iban: z.string().min(1, t('ibanFeedback')),
-      mandate: z.string().min(1, t('mandateFeedback')),
+      mandate: requiredText('mandateFeedback'),
       sepaSignature: z.string().min(1, t('signatureFeedback')),
     })
     .refine(
@@ -103,6 +118,16 @@ export function ApplyForm({ submit }: Props) {
         path: ['citySepa'],
       },
     )
+    .superRefine((data, context) => {
+      // Without a different account holder these fields are hidden
+      if (!data.isMemberNotAccountHolder) return;
+
+      for (const field of accountHolderFields) {
+        if (data[field].length > maxLength) {
+          context.addIssue({ code: 'custom', path: [field], message: tooLong });
+        }
+      }
+    })
     .refine((data) => validateIban(data.iban), {
       error: t('ibanInvalidFeedback'),
       path: ['iban'],
@@ -126,7 +151,8 @@ export function ApplyForm({ submit }: Props) {
   const showSepa = watch('isMemberNotAccountHolder', true);
 
   const onSubmit = useCallback(async (data: ApplyInput) => {
-    var result: ApplyMembershipOptions = {
+    const accountHolder = data.isMemberNotAccountHolder ? data : undefined;
+    const result: ApplyMembershipOptions = {
       lastName: data.lastName,
       firstName: data.firstName,
       email: data.email,
@@ -139,11 +165,11 @@ export function ApplyForm({ submit }: Props) {
       city: data.city,
       memberSignature: data.memberSignature,
       isMemberNotAccountHolder: data.isMemberNotAccountHolder,
-      lastNameSepa: data.lastNameSepa,
-      firstNameSepa: data.firstNameSepa,
-      streetSepa: data.streetSepa,
-      zipSepa: data.zipSepa,
-      citySepa: data.citySepa,
+      lastNameSepa: accountHolder?.lastNameSepa,
+      firstNameSepa: accountHolder?.firstNameSepa,
+      streetSepa: accountHolder?.streetSepa,
+      zipSepa: accountHolder?.zipSepa,
+      citySepa: accountHolder?.citySepa,
       bank: data.bank,
       bic: data.bic,
       iban: formatIban(data.iban),

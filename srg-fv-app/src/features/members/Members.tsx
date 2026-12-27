@@ -16,17 +16,29 @@ import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
 import Typography from '@mui/material/Typography';
 
+const searchDelayInMs = 300;
+
 export function Members() {
   const { t } = useTranslation();
   const { authRequest, errorMessage } = useAuthRequest();
   const [members, setMembers] = useState<ShortMembership[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [maxPage, setMaxPage] = useState(1);
   const [show, setShow] = useState(false);
   const [deleteMemberId, setDeleteMemberId] = useState<number | null>(null);
 
+  // Search once the user pauses instead of on every keystroke
   useEffect(() => {
+    const timeout = setTimeout(() => setSearch(searchInput), searchDelayInMs);
+
+    return () => clearTimeout(timeout);
+  }, [searchInput]);
+
+  useEffect(() => {
+    let isOutdated = false;
+
     authRequest({
       url: 'membership',
       params: {
@@ -34,7 +46,7 @@ export function Members() {
         search: encodeURI(search),
       },
     }).then((res) => {
-      if (!res) return;
+      if (!res || isOutdated) return;
 
       setMembers(res.data.memberships as ShortMembership[]);
       setMaxPage(res.data.maxPage);
@@ -44,6 +56,10 @@ export function Members() {
           : res.data.currentPage,
       );
     });
+
+    return () => {
+      isOutdated = true;
+    };
   }, [currentPage, search]);
 
   return (
@@ -53,10 +69,10 @@ export function Members() {
           <TableHead>
             <TableRow>
               <TableCell>
-                <Typography variant='h6'>{t('firstname')}</Typography>
+                <Typography variant='h6'>{t('firstName')}</Typography>
               </TableCell>
               <TableCell>
-                <Typography variant='h6'>{t('lastname')}</Typography>
+                <Typography variant='h6'>{t('lastName')}</Typography>
               </TableCell>
               <TableCell sx={{ width: '40%' }}>
                 <TextField
@@ -66,9 +82,9 @@ export function Members() {
                     </>
                   }
                   variant='standard'
-                  value={search}
+                  value={searchInput}
                   size='small'
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => setSearchInput(e.target.value)}
                   sx={{ width: '100%' }}
                 />
               </TableCell>

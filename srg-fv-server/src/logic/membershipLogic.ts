@@ -89,7 +89,7 @@ export async function getMemberships(
     SELECT id, lastName, firstName
     FROM membership
     WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
-    ORDER BY lastName
+    ORDER BY lastName, firstName, id
     LIMIT ? OFFSET ?`;
 
   const offset = (page - 1) * itemsPerPage;

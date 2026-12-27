@@ -1,5 +1,6 @@
 import { isValid as isValidIban } from 'iban';
 import { z } from 'zod';
+import { formatIban } from '../helper/iban';
 import { isSignature } from '../helper/signature';
 
 // 50 characters is the size of the database columns
@@ -55,7 +56,8 @@ export const applyMembershipOptionsSchema = z
     iban: z
       .string()
       .max(50)
-      .refine((value) => isValidIban(value), { error: 'not a valid IBAN' }),
+      .refine((value) => isValidIban(value), { error: 'not a valid IBAN' })
+      .transform(formatIban),
     mandate: requiredText,
     sepaSignature: signatureSchema,
   })

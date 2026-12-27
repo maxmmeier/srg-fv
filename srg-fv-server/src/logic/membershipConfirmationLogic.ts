@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'crypto';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { getConnection, withTransaction } from './logicBase';
 
+const maxPendingPerEmail = 3;
+
 export interface PendingConfirmation extends RowDataPacket {
   id: number;
   email: string;
@@ -55,6 +57,21 @@ export async function markConfirmationSent(id: number): Promise<void> {
     WHERE id = ?`,
     [id],
   );
+}
+
+// Limits how many emails the form can send to somebody else's address
+export async function hasTooManyPendingApplications(
+  email: string,
+): Promise<boolean> {
+  const [rows] = await getConnection().execute<RowDataPacket[]>(
+    `SELECT COUNT(*) AS count
+    FROM membership_confirmation c
+    JOIN membership m ON m.id = c.id
+    WHERE m.email = ?`,
+    [email],
+  );
+
+  return rows[0].count >= maxPendingPerEmail;
 }
 
 // Returns false if the token is unknown, expired or was already used

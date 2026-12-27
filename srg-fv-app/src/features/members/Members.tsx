@@ -1,8 +1,7 @@
-import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { ShortMembership } from '@srg-fv/srg-fv-contract/shortMembership';
 import { useTranslation } from 'react-i18next';
-import useKeycloak from '../../shared/useKeycloak';
+import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { DownloadPdfButton } from './DownloadPdfButton';
 import { DeleteButton } from '../../shared/DeleteButton';
@@ -19,7 +18,7 @@ import Typography from '@mui/material/Typography';
 
 export function Members() {
   const { t } = useTranslation();
-  const { keycloak } = useKeycloak();
+  const { authRequest, errorMessage } = useAuthRequest();
   const [members, setMembers] = useState<ShortMembership[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -27,30 +26,24 @@ export function Members() {
   const [show, setShow] = useState(false);
   const [deleteMemberId, setDeleteMemberId] = useState<number | null>(null);
 
-  const config = {
-    headers: {
-      authorization: `Bearer ${keycloak?.token}`,
-    },
-  };
-
   useEffect(() => {
-    axios
-      .get(import.meta.env.VITE_BACKEND_URL + 'membership', {
-        ...config,
-        params: {
-          page: currentPage > 0 ? currentPage : 1,
-          search: encodeURI(search),
-        },
-      })
-      .then((res) => {
-        setMembers(res.data.memberships as ShortMembership[]);
-        setMaxPage(res.data.maxPage);
-        setCurrentPage(
-          res.data.currentPage > res.data.maxPage
-            ? res.data.maxPage
-            : res.data.currentPage,
-        );
-      });
+    authRequest({
+      url: 'membership',
+      params: {
+        page: currentPage > 0 ? currentPage : 1,
+        search: encodeURI(search),
+      },
+    }).then((res) => {
+      if (!res) return;
+
+      setMembers(res.data.memberships as ShortMembership[]);
+      setMaxPage(res.data.maxPage);
+      setCurrentPage(
+        res.data.currentPage > res.data.maxPage
+          ? res.data.maxPage
+          : res.data.currentPage,
+      );
+    });
   }, [currentPage, search]);
 
   return (
@@ -89,7 +82,7 @@ export function Members() {
                 <TableCell sx={{ textAlign: 'end' }}>
                   <DownloadPdfButton
                     id={member.id}
-                    config={config}></DownloadPdfButton>
+                    authRequest={authRequest}></DownloadPdfButton>
 
                   <DeleteButton
                     id={member.id}
@@ -121,15 +114,15 @@ export function Members() {
         }}
         handleConfirm={() => {
           setShow(false);
-          axios
-            .delete(
-              import.meta.env.VITE_BACKEND_URL + 'membership/' + deleteMemberId,
-              config,
-            )
-            .then(() => {
-              setMembers(members.filter((m) => m.id !== deleteMemberId));
-            });
+          authRequest({
+            method: 'delete',
+            url: 'membership/' + deleteMemberId,
+          }).then((res) => {
+            if (res) setMembers(members.filter((m) => m.id !== deleteMemberId));
+          });
         }}></ConfirmationModal>
+
+      {errorMessage}
     </>
   );
 }

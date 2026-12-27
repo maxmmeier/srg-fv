@@ -9,7 +9,10 @@ import {
   getPdf as internalGetPdf,
   deleteMembership as internalDeleteMembership,
 } from '../logic/membershipLogic';
-import { confirmMembership as internalConfirmMembership } from '../logic/membershipConfirmationLogic';
+import {
+  confirmMembership as internalConfirmMembership,
+  hasTooManyPendingApplications,
+} from '../logic/membershipConfirmationLogic';
 
 dotenv.config();
 
@@ -20,6 +23,11 @@ export async function applyMembership(
 ) {
   try {
     const options = req.body as ApplyMembershipOptions;
+
+    if (await hasTooManyPendingApplications(options.email)) {
+      res.status(429).json({ error: 'Too many pending applications' });
+      return;
+    }
 
     await internalAddMemebership(options);
 

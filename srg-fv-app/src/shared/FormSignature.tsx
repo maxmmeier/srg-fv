@@ -2,7 +2,7 @@ import InputLabel from '@mui/material/InputLabel';
 import { useTranslation } from 'react-i18next';
 import SignatureCanvas from 'react-signature-canvas';
 import ClearIcon from '@mui/icons-material/Clear';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useContainerDimensions } from '../features/apply/WrapperDimensions';
 import { Button } from './buttons/Button';
 import Box from '@mui/material/Box';
@@ -15,30 +15,67 @@ type Props = Readonly<{
   setValue: (value: string) => void;
 }>;
 
+type Strokes = ReturnType<SignatureCanvas['toData']>;
+
+type Drawing = {
+  strokes: Strokes;
+  width: number;
+  height: number;
+};
+
 export function FormSignature({ fieldName, fieldState, setValue }: Props) {
   const { t } = useTranslation();
   const canvasWrapper = useRef(null);
   const signatureCanvas = useRef<SignatureCanvas>(null);
   const dimensions = useContainerDimensions(canvasWrapper);
-  const [refAquired, setRefAquired] = useState(false);
+  // The strokes as they were drawn and the canvas size at that time
+  const drawing = useRef<Drawing | null>(null);
 
-  useEffect(() => {
-    if (!signatureCanvas.current) {
-      return;
-    }
-    setRefAquired(true);
-
-    signatureCanvas.current?.clear();
-  }, [refAquired]);
-
-  const handleEnd = useCallback(() => {
+  const saveImage = () => {
     setValue(
       signatureCanvas.current?.getCanvas().toDataURL('image/jpeg') ?? '',
     );
-  }, []);
+  };
+
+  // Changing its size (e.g. by rotating the phone) empties a canvas and makes
+  // it transparent, which is black in a JPEG. So fill it and redraw the strokes.
+  useEffect(() => {
+    const canvas = signatureCanvas.current;
+    if (!canvas || !dimensions.width || !dimensions.height) return;
+
+    canvas.clear();
+    if (!drawing.current) return;
+
+    const { strokes, width, height } = drawing.current;
+    const scale = Math.min(
+      dimensions.width / width,
+      dimensions.height / height,
+    );
+    canvas.fromData(
+      strokes.map((stroke) =>
+        stroke.map((point) => ({
+          ...point,
+          x: point.x * scale,
+          y: point.y * scale,
+        })),
+      ) as Strokes,
+    );
+    saveImage();
+  }, [dimensions.width, dimensions.height]);
+
+  const handleEnd = () => {
+    if (!signatureCanvas.current) return;
+
+    drawing.current = {
+      strokes: signatureCanvas.current.toData(),
+      ...dimensions,
+    };
+    saveImage();
+  };
 
   const handleClear = useCallback(() => {
     signatureCanvas.current?.clear();
+    drawing.current = null;
     setValue('');
   }, []);
 

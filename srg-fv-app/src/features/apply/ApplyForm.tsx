@@ -20,7 +20,7 @@ type Props = Readonly<{
 
 export function ApplyForm({ submit }: Props) {
   const { t } = useTranslation();
-  const [hasFailed, setHasFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   type ApplyInput = z.infer<typeof ApplySchema>;
 
@@ -117,7 +117,7 @@ export function ApplyForm({ submit }: Props) {
       },
     );
 
-  const { register, control, handleSubmit, reset, watch, setValue } =
+  const { register, control, handleSubmit, reset, watch, setValue, formState } =
     useForm<ApplyInput>({
       defaultValues: defaultValues,
       resolver: zodResolver(ApplySchema),
@@ -151,14 +151,16 @@ export function ApplyForm({ submit }: Props) {
       sepaSignature: data.sepaSignature,
     };
 
-    setHasFailed(false);
+    setError(null);
     try {
       await axios.post(
         import.meta.env.VITE_BACKEND_URL + 'membership/apply',
         result,
       );
-    } catch {
-      setHasFailed(true);
+    } catch (error) {
+      const isLimited =
+        axios.isAxiosError(error) && error.response?.status === 429;
+      setError(isLimited ? 'applyTooMany' : 'applyFailed');
       return;
     }
     reset(defaultValues);
@@ -451,9 +453,9 @@ export function ApplyForm({ submit }: Props) {
         </Grid>
       </Grid>
 
-      {hasFailed && (
+      {error && (
         <Alert severity='error' sx={{ marginTop: 2 }}>
-          {t('applyFailed')}
+          {t(error)}
         </Alert>
       )}
 
@@ -461,6 +463,7 @@ export function ApplyForm({ submit }: Props) {
         variant='contained'
         color='primary'
         type='submit'
+        disabled={formState.isSubmitting}
         sx={{ float: 'right', marginTop: 2 }}>
         {t('submit')}
       </Button>

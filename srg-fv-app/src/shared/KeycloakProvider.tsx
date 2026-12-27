@@ -23,7 +23,12 @@ export function KeycloakProvider({ children }: PropsWithChildren) {
       const keycloakInstance: Keycloak = new Keycloak(keycloackConfig);
 
       keycloakInstance.onTokenExpired = async () => {
-        await keycloakInstance.updateToken();
+        try {
+          await keycloakInstance.updateToken();
+        } catch (error) {
+          // The next request tells the user that the login has expired
+          console.warn('Refreshing the login failed:', error);
+        }
       };
 
       keycloakInstance

@@ -104,6 +104,12 @@ i18n.use(initReactI18next).init({
           'Fast geschafft! Wir haben Dir eine E-Mail geschickt. Bitte bestätige darin Deine E-Mail-Adresse innerhalb von 7 Tagen, damit wir Deinen Antrag bearbeiten können.',
         applyFailed:
           'Dein Antrag konnte nicht gesendet werden. Bitte prüfe Deine Angaben und versuche es erneut.',
+        applyTooMany:
+          'Es wurden zu viele Anträge gesendet. Bitte versuche es später erneut.',
+        sessionExpired:
+          'Deine Anmeldung ist abgelaufen. Bitte melde Dich neu an und versuche es erneut.',
+        requestFailed:
+          'Das hat nicht funktioniert. Bitte versuche es später erneut.',
         confirmEmail: 'E-Mail-Adresse bestätigen',
         confirmEmailIntro:
           'Bitte bestätige Deine E-Mail-Adresse, um Deinen Mitgliedsantrag abzuschließen.',

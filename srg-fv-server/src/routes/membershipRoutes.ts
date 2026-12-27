@@ -7,6 +7,7 @@ import {
   deleteMembership,
 } from '../controllers/membershipControllers';
 import { getKeycloak } from './routeBase';
+import { applyRateLimit } from '../middlewares/applyRateLimit';
 import { validateData } from '../middlewares/validationMiddleware';
 import {
   applyMembershipOptionsSchema,
@@ -19,6 +20,7 @@ const keycloak = getKeycloak();
 
 router.post(
   '/apply',
+  applyRateLimit,
   validateData(applyMembershipOptionsSchema),
   applyMembership,
 );

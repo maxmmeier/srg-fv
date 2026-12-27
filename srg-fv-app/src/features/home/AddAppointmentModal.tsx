@@ -8,14 +8,14 @@ import Stack from '@mui/material/Stack';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useCallback } from 'react';
 import { Button } from '../../shared/buttons/Button';
 import { FormTexField } from '../../shared/FormTextField';
 
 type Props = Readonly<{
   open: boolean;
   handleClose: () => void;
-  handleConfirm: (body: AddAppointmentOptions) => void;
+  // Resolves to false if saving failed, the entries are kept then
+  handleConfirm: (body: AddAppointmentOptions) => Promise<boolean>;
 }>;
 
 type AddAppointmentInput = z.infer<typeof AddAppointmentSchema>;
@@ -41,14 +41,14 @@ export function AddAppointmentModal({
 }: Props) {
   const { t } = useTranslation();
 
-  const { register, control, handleSubmit, reset } =
+  const { register, control, handleSubmit, reset, formState } =
     useForm<AddAppointmentInput>({
       defaultValues: defaultValues,
       resolver: zodResolver(AddAppointmentSchema),
     });
 
-  const onSubmit = useCallback((data: AddAppointmentInput) => {
-    handleConfirm({
+  const onSubmit = async (data: AddAppointmentInput) => {
+    const isSaved = await handleConfirm({
       timestamp: new Date(`${data.date} ${data.time}`)
         .toISOString()
         .slice(0, 19)
@@ -56,13 +56,13 @@ export function AddAppointmentModal({
       name: data.appointmentName,
       location: data.location,
     });
-    reset(defaultValues);
-  }, []);
+    if (isSaved) reset(defaultValues);
+  };
 
-  const close = useCallback(() => {
+  const close = () => {
     handleClose();
     reset(defaultValues);
-  }, []);
+  };
 
   return (
     <>
@@ -123,7 +123,11 @@ export function AddAppointmentModal({
             <Button variant='contained' color='secondary' onClick={close}>
               {t('close')}
             </Button>
-            <Button type='submit' variant='contained' color='primary'>
+            <Button
+              type='submit'
+              variant='contained'
+              color='primary'
+              disabled={formState.isSubmitting}>
               {t('add')}
             </Button>
           </DialogActions>

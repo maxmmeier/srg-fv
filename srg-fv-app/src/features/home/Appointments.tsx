@@ -2,26 +2,20 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Appointment } from '@srg-fv/srg-fv-contract/appointments';
 import axios from 'axios';
-import useKeycloak from '../../shared/useKeycloak';
+import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { AddAppointmentModal } from './AddAppointmentModal';
 import { AppointmentTable } from './AppintmentTable';
 
 export function Appointments() {
   const { t } = useTranslation();
-  const { keycloak } = useKeycloak();
+  const { authRequest, errorMessage } = useAuthRequest();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [openAdd, setOpenAdd] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const [deleteAppointmentId, setDeleteAppointmentId] = useState<number | null>(
     null,
   );
-
-  const config = {
-    headers: {
-      authorization: `Bearer ${keycloak?.token}`,
-    },
-  };
 
   const readAppointments = () => {
     axios.get(import.meta.env.VITE_BACKEND_URL + 'appointment').then((res) => {
@@ -56,18 +50,16 @@ export function Appointments() {
         }}
         handleConfirm={() => {
           setOpenDelete(false);
-          axios
-            .delete(
-              import.meta.env.VITE_BACKEND_URL +
-                'appointment/' +
-                deleteAppointmentId,
-              config,
-            )
-            .then(() => {
-              setAppointments(
-                appointments.filter((a) => a.id !== deleteAppointmentId),
-              );
-            });
+          authRequest({
+            method: 'delete',
+            url: 'appointment/' + deleteAppointmentId,
+          }).then((res) => {
+            if (!res) return;
+
+            setAppointments(
+              appointments.filter((a) => a.id !== deleteAppointmentId),
+            );
+          });
         }}></ConfirmationModal>
 
       <AddAppointmentModal
@@ -75,17 +67,20 @@ export function Appointments() {
         handleClose={() => {
           setOpenAdd(false);
         }}
-        handleConfirm={(body) => {
-          setOpenAdd(false);
-          axios({
+        handleConfirm={async (body) => {
+          const res = await authRequest({
             method: 'post',
-            url: import.meta.env.VITE_BACKEND_URL + 'appointment/',
-            headers: config.headers,
+            url: 'appointment/',
             data: body,
-          }).then(() => {
-            readAppointments();
           });
+          if (!res) return false;
+
+          setOpenAdd(false);
+          readAppointments();
+          return true;
         }}></AddAppointmentModal>
+
+      {errorMessage}
     </>
   );
 }

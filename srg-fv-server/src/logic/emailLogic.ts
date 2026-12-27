@@ -4,6 +4,7 @@ import nodemailer from 'nodemailer';
 import type { Attachment } from 'nodemailer/lib/mailer';
 import { promisify } from 'util';
 import fs from 'fs';
+import { assetPath } from '../helper/assets';
 
 const readFileAsync = promisify(fs.readFile);
 
@@ -42,8 +43,8 @@ async function sendTemplate(
   values: Record<string, string>,
   attachments: Attachment[] = [],
 ) {
-  const html = await readFileAsync(`./src/assets/${template}`, 'utf-8');
-  const logo = await readFileAsync('./src/assets/full_logo.png');
+  const html = await readFileAsync(assetPath(template), 'utf-8');
+  const logo = await readFileAsync(assetPath('full_logo.png'));
 
   const info = await getTransporter().sendMail({
     from: process.env.EMAIL_USER,

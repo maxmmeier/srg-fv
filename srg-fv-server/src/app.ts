@@ -38,6 +38,9 @@ app.use(keycloak.middleware());
 
 app.use(cors(options));
 
+// Applications contain two signatures of up to 64 KB each, which is more than
+// the default limit of 100 KB. Has to come before the general parser.
+app.use('/api/membership/apply', express.json({ limit: '200kb' }));
 app.use(express.json());
 
 // Routes

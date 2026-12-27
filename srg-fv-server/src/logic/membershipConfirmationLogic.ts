@@ -101,13 +101,33 @@ export async function confirmMembership(token: string): Promise<boolean> {
   });
 }
 
-// Keeps applications whose confirmation email has not been sent yet
+// Applications whose confirmation email could not be sent are kept for 30 days
+// (7 + 23) instead of 7, so that a longer mail outage does not delete them
 export async function deleteExpiredApplications(): Promise<number> {
-  const [result] = await getConnection().execute<ResultSetHeader>(`
-    DELETE m
-    FROM membership m
-    JOIN membership_confirmation c ON c.id = m.id
-    WHERE c.sent = 1 AND c.expires <= UTC_TIMESTAMP()`);
+  return withTransaction(async (transaction) => {
+    const [rows] = await transaction.execute<RowDataPacket[]>(
+      `SELECT id
+      FROM membership_confirmation
+      WHERE (sent = 1 AND expires <= UTC_TIMESTAMP())
+        OR (sent = 0 AND expires <= UTC_TIMESTAMP() - INTERVAL 23 DAY)
+      FOR UPDATE`,
+    );
 
-  return result.affectedRows;
+    if (rows.length === 0) return 0;
+
+    const ids = rows.map(({ id }) => id);
+    const placeholders = ids.map(() => '?').join(', ');
+
+    // Confirmations first, so this works with and without ON DELETE CASCADE
+    await transaction.execute(
+      `DELETE FROM membership_confirmation WHERE id IN (${placeholders})`,
+      ids,
+    );
+    const [result] = await transaction.execute<ResultSetHeader>(
+      `DELETE FROM membership WHERE id IN (${placeholders})`,
+      ids,
+    );
+
+    return result.affectedRows;
+  });
 }

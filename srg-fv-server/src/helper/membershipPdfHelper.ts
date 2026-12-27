@@ -136,8 +136,7 @@ export async function generateMembershipPdf(
   doc.text(`Stuttgart, den ${formatDate(membership.created)}`);
 
   doc.image(signatures.member, 80, 310, {
-    height: 50,
-    width: 440,
+    fit: [440, 50],
   });
 
   doc.moveDown();
@@ -209,8 +208,7 @@ export async function generateMembershipPdf(
   doc.text(`Stuttgart, den ${formatDate(membership.created)}`);
 
   doc.image(signatures.sepa, 80, 660, {
-    height: 50,
-    width: 440,
+    fit: [440, 50],
   });
 
   doc.end();

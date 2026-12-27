@@ -134,8 +134,10 @@ export function ApplyForm({ submit }: Props) {
     })
     .refine(
       (data) =>
+        // Same lower bound as on the server, catches years like 0085
+        data.dateOfBirth >= '1900-01-01' &&
         new Date(data.dateOfBirth) <
-        new Date(new Date().setFullYear(new Date().getFullYear() - 10)),
+          new Date(new Date().setFullYear(new Date().getFullYear() - 10)),
       {
         error: t('dateOfBirthFeedback'),
         path: ['dateOfBirth'],

@@ -7,7 +7,8 @@ import Toolbar from '@mui/material/Toolbar';
 import CssBaseline from '@mui/material/CssBaseline';
 
 interface PageProps {
-  header: string;
+  // Left out by pages which render their own heading
+  header?: string;
 }
 
 export function Page({ header, children }: PropsWithChildren<PageProps>) {
@@ -27,13 +28,15 @@ export function Page({ header, children }: PropsWithChildren<PageProps>) {
           }}>
           <Toolbar />
 
-          <Container
-            sx={{
-              marginBottom: 3,
-              marginTop: 2,
-            }}>
-            <h1>{header}</h1>
-          </Container>
+          {header && (
+            <Container
+              sx={{
+                marginBottom: 3,
+                marginTop: 2,
+              }}>
+              <h1>{header}</h1>
+            </Container>
+          )}
 
           <Container
             sx={{

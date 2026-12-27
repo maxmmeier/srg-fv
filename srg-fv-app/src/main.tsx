@@ -24,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
           <Route
             path='/'
             element={
-              <Page header={i18n.t('supportAssociationSrgStuttgart')}>
+              <Page>
                 <Home />
               </Page>
             }

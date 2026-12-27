@@ -5,12 +5,19 @@ import axios from 'axios';
 import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { AddAppointmentModal } from './AddAppointmentModal';
-import { AppointmentTable } from './AppintmentTable';
+import { AppointmentList } from './AppointmentList';
+import { SectionHeading } from './SectionHeading';
+import { AddButton } from '../../shared/AddButton';
+import useKeycloak from '../../shared/useKeycloak';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 
 export function Appointments() {
   const { t } = useTranslation();
+  const { authenticated } = useKeycloak();
   const { authRequest, errorMessage } = useAuthRequest();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const [deleteAppointmentId, setDeleteAppointmentId] = useState<number | null>(
@@ -20,6 +27,7 @@ export function Appointments() {
   const readAppointments = () => {
     axios.get(import.meta.env.VITE_BACKEND_URL + 'appointment').then((res) => {
       setAppointments(res.data as Appointment[]);
+      setIsLoaded(true);
     });
   };
 
@@ -29,12 +37,29 @@ export function Appointments() {
 
   return (
     <>
-      <AppointmentTable
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+        <SectionHeading>{t('appointments')}</SectionHeading>
+        {authenticated && <AddButton setShow={setOpenAdd} />}
+      </Box>
+
+      <AppointmentList
         appointments={appointments}
-        setOpenAdd={setOpenAdd}
-        setOpenDelete={setOpenDelete}
-        setDeleteAppointmentId={setDeleteAppointmentId}
+        handleDelete={(id) => {
+          setDeleteAppointmentId(id);
+          setOpenDelete(true);
+        }}
       />
+
+      {isLoaded && appointments.length === 0 && (
+        <Typography color='textSecondary' sx={{ marginTop: 2 }}>
+          {t('noAppointments')}
+        </Typography>
+      )}
 
       <ConfirmationModal
         open={openDelete}

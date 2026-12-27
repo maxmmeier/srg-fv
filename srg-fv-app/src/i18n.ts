@@ -82,8 +82,9 @@ i18n.use(initReactI18next).init({
         deleteMemberMessage: `Sind Sie sicher, dass sie das Mitgleid '{{name}}' entfernen wollen? Diese Aktion kann nicht rückgängig gemacht werden.`,
         deleteAppointmentTitle: `Termin '{{name}}' entfernen`,
         deleteAppointmentMessage: `Sind Sie sicher, dass sie den Termin '{{name}}' entfernen wollen? Diese Aktion kann nicht rückgängig gemacht werden.`,
-        boardImageDescription:
-          'v. l. n. r. Stipe Brnic (1. Vorsitzender), Markus Schenker-Ludwig (2. Vorsitzender), Ciara Kämpf (Kassiererin), Johanna Granzow-Emden (Schriftführerin), Max Meier (Beisitzer)',
+        boardImageAlt: 'Der Vorstand des Fördervereins',
+        fromLeftToRight: 'v. l. n. r.',
+        noAppointments: 'Zurzeit sind keine Termine geplant.',
         board: 'Vorstand',
         appointments: 'Termine',
         date: 'Datum',

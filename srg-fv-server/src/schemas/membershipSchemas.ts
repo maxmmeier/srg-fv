@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const applyMembershipOptionsSchema = z.object({
   lastName: z.string(),
   firstName: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   dateOfBirth: z.string(),
   street: z.string(),
   zip: z.string(),

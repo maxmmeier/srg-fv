@@ -26,6 +26,7 @@ export function Members() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [maxPage, setMaxPage] = useState(1);
+  const [reloadCount, setReloadCount] = useState(0);
   const [show, setShow] = useState(false);
   const [deleteMemberId, setDeleteMemberId] = useState<number | null>(null);
 
@@ -60,7 +61,7 @@ export function Members() {
     return () => {
       isOutdated = true;
     };
-  }, [currentPage, search]);
+  }, [currentPage, search, reloadCount]);
 
   return (
     <>
@@ -134,7 +135,8 @@ export function Members() {
             method: 'delete',
             url: 'membership/' + deleteMemberId,
           }).then((res) => {
-            if (res) setMembers(members.filter((m) => m.id !== deleteMemberId));
+            // The following members move up, so the whole page has to be reloaded
+            if (res) setReloadCount((count) => count + 1);
           });
         }}></ConfirmationModal>
 

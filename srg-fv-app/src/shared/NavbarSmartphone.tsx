@@ -32,14 +32,12 @@ export function NavbarSmartphone() {
           anchorEl={anchorElNav}
           open={Boolean(anchorElNav)}
           onClose={handleCloseNavMenu}>
-          {authenticated ? (
+          {authenticated && (
             <MenuItem onClick={handleCloseNavMenu}>
               <Link href='/mitglieder' underline='none' color='textPrimary'>
                 {t('members')}
               </Link>
             </MenuItem>
-          ) : (
-            <></>
           )}
 
           <MenuItem onClick={handleCloseNavMenu}>

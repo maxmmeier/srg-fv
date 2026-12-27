@@ -47,12 +47,16 @@ export function Privacy() {
 
       <LegalSection title='3. Anmeldung und Speicherung in Deinem Browser'>
         <p>
-          Für den internen Bereich nutzen wir den Anmeldedienst Keycloak. Beim
-          Laden jeder Seite wird geprüft, ob Du bereits angemeldet bist. Dazu
-          wird Dein Browser kurz zum Anmeldedienst weitergeleitet, der dabei
-          Deine IP-Adresse erhält. Für diese Prüfung und für die Anmeldung
-          werden kurzlebige Einträge im lokalen Speicher Deines Browsers
-          angelegt und Cookies des Anmeldedienstes gesetzt.
+          Für den internen Bereich nutzen wir den Anmeldedienst Keycloak. Auf
+          den öffentlichen Seiten wird er nicht aufgerufen, solange Du Dich
+          nicht anmeldest. Wenn Du Dich anmeldest oder den internen Bereich
+          öffnest, wird Dein Browser zum Anmeldedienst weitergeleitet, der dabei
+          Deine IP-Adresse erhält. Dafür werden Einträge im lokalen Speicher
+          Deines Browsers angelegt und Cookies des Anmeldedienstes gesetzt. Ein
+          Eintrag merkt sich, dass Du angemeldet bist, damit Deine Anmeldung
+          auch auf den öffentlichen Seiten erkannt wird. Er wird gelöscht, wenn
+          Du Dich abmeldest oder beim nächsten Besuch nicht mehr angemeldet
+          bist.
         </p>
         <p>
           Bei Personen mit einem Benutzerkonto verarbeiten wir zusätzlich die

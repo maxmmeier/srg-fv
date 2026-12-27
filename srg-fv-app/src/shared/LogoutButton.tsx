@@ -1,5 +1,6 @@
 import { Button } from './buttons/Button';
 import useKeycloak from './useKeycloak';
+import { setLoginHint } from './loginHint';
 import { useTranslation } from 'react-i18next';
 
 export function LogoutButton() {
@@ -11,6 +12,7 @@ export function LogoutButton() {
       variant='contained'
       color='secondary'
       onClick={() => {
+        setLoginHint(false);
         keycloak?.logout();
       }}>
       {t('logout')}

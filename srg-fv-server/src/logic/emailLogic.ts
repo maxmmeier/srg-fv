@@ -30,12 +30,12 @@ export async function sendEmail(membership: Membership, pdf: MembershipPdf) {
   const info = await transporter.sendMail({
     from: process.env.EMAIL_USER,
     to: membership.email,
-    subject: 'Deine Beitritserklärung zum Förderverein ist angekommen!',
+    subject: 'Deine Beitrittserklärung zum Förderverein ist angekommen!',
     html: htmlTemplate
       .replace('{{Recipient}}', membership.firstName)
       .replace(
         '{{title}}',
-        'Beitritserklärung zum Förderverein der SRG Stuttgart',
+        'Beitrittserklärung zum Förderverein der SRG Stuttgart',
       ),
     attachments: [
       {

@@ -8,7 +8,7 @@ const readFileAsync = promisify(fs.readFile);
 
 function getTransporter() {
   const transporter = nodemailer.createTransport({
-    host: 'smtp.ethereal.email',
+    host: process.env.EMAIL_HOST,
     port: parseInt(process.env.EMAIL_PORT ?? '0'),
     auth: {
       user: process.env.EMAIL_USER,

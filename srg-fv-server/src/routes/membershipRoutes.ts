@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   applyMembership,
+  confirmMembership,
   getMemberships,
   getPdf,
   deleteMembership,
@@ -9,6 +10,7 @@ import { getKeycloak } from './routeBase';
 import { validateData } from '../middlewares/validationMiddleware';
 import {
   applyMembershipOptionsSchema,
+  confirmMembershipOptionsSchema,
   getMembershipPdfOptionsSchema,
 } from '../schemas/membershipSchemas';
 
@@ -19,6 +21,12 @@ router.post(
   '/apply',
   validateData(applyMembershipOptionsSchema),
   applyMembership,
+);
+
+router.post(
+  '/confirm',
+  validateData(confirmMembershipOptionsSchema),
+  confirmMembership,
 );
 
 router.get('/', keycloak.protect(), getMemberships);

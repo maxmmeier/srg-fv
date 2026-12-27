@@ -1,7 +1,9 @@
-import { getConnection } from './logicBase';
+import { getConnection, withTransaction } from './logicBase';
+import { decrypt, encrypt } from '../helper/encryption';
 import { ShortMembership } from '../entities/shortmembership';
 import { Membership } from '../entities/membership';
 import { generateMembershipPdf } from '../helper/membershipPdfHelper';
+import { decodeSignature } from '../helper/signature';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipOptions';
 import { ShortMembershipList } from '@srg-fv/srg-fv-contract/shortMembershipList';
@@ -9,9 +11,15 @@ import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 
 const itemsPerPage = 15;
 
-export async function addMembership(options: ApplyMembershipOptions) {
-  const connection = getConnection();
+// Applications without a confirmed email address are not members yet
+const isConfirmed = `
+  NOT EXISTS (
+    SELECT 1
+    FROM membership_confirmation c
+    WHERE c.id = membership.id
+  )`;
 
+export async function addMembership(options: ApplyMembershipOptions) {
   const sql = `
     insert into membership 
     (lastName,
@@ -52,24 +60,23 @@ export async function addMembership(options: ApplyMembershipOptions) {
     options.zipSepa ?? null,
     options.citySepa ?? null,
     options.bank,
-    options.bic,
-    options.iban,
+    encrypt(options.bic),
+    encrypt(options.iban),
     options.mandate,
     options.sepaSignature,
   ];
 
-  const [result] = await connection.execute<ResultSetHeader>(sql, values);
-
   const sql2 = `
-    insert into membership_email
-    (id, sent)
+    insert into membership_confirmation
+    (id, expires)
     VALUES
-    (?, ?)
+    (?, UTC_TIMESTAMP() + INTERVAL 7 DAY)
   `;
 
-  const values2 = [result.insertId, false];
-
-  await connection.execute(sql2, values2);
+  await withTransaction(async (transaction) => {
+    const [result] = await transaction.execute<ResultSetHeader>(sql, values);
+    await transaction.execute(sql2, [result.insertId]);
+  });
 }
 
 export async function getMemberships(
@@ -81,7 +88,7 @@ export async function getMemberships(
   const sql = `
     SELECT id, lastName, firstName
     FROM membership
-    WHERE ? or firstName like ? or lastName like ?
+    WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
     ORDER BY lastName
     LIMIT ? OFFSET ?`;
 
@@ -98,7 +105,7 @@ export async function getMemberships(
   const sql2 = `
     SELECT COUNT(*) as "count"
     FROM membership
-    WHERE  ? or firstName like ? or lastName like ?
+    WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
   `;
 
   const [rows2] = await connection.execute<RowDataPacket[]>(sql2, [
@@ -117,30 +124,38 @@ export async function getMemberships(
 export async function getMembership(id: number): Promise<Membership> {
   const connection = getConnection();
 
+  // The column is spelled isMemberNotAccountholder in the database
   const sql = `
-    SELECT *
+    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
     FROM membership
     WHERE id = ?`;
 
   const [rows] = await connection.execute<Membership[]>(sql, [id]);
   const membership = rows[0];
 
-  return membership;
+  if (!membership) {
+    throw new Error(`Membership ${id} not found`);
+  }
+
+  return {
+    ...membership,
+    iban: decrypt(membership.iban),
+    bic: decrypt(membership.bic),
+  };
 }
 
 export async function getPdf(membership: Membership): Promise<MembershipPdf> {
-  return generateMembershipPdf(membership);
+  return generateMembershipPdf(membership, {
+    member: decodeSignature(membership.memberSignature),
+    sepa: decodeSignature(membership.sepaSignature),
+  });
 }
 
 export async function deleteMembership(id: number) {
-  const connection = getConnection();
-
-  const sql = `
-    DELETE
-    FROM membership
-    WHERE id = ?`;
-
-  await connection.execute(sql, [id]);
-
-  return;
+  await withTransaction(async (transaction) => {
+    await transaction.execute('DELETE FROM membership_email WHERE id = ?', [
+      id,
+    ]);
+    await transaction.execute('DELETE FROM membership WHERE id = ?', [id]);
+  });
 }

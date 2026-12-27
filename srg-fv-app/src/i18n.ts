@@ -101,7 +101,18 @@ i18n.use(initReactI18next).init({
         locationFeedback: 'Bitte Ort eintragen!',
         dateFeedback: 'Bitte Datum eintragen!',
         thankYou:
-          'Dein Antrag wurde erfolgreich entgegen genommen. Danke für Deinen Beitrag!',
+          'Fast geschafft! Wir haben Dir eine E-Mail geschickt. Bitte bestätige darin Deine E-Mail-Adresse innerhalb von 7 Tagen, damit wir Deinen Antrag bearbeiten können.',
+        applyFailed:
+          'Dein Antrag konnte nicht gesendet werden. Bitte prüfe Deine Angaben und versuche es erneut.',
+        confirmEmail: 'E-Mail-Adresse bestätigen',
+        confirmEmailIntro:
+          'Bitte bestätige Deine E-Mail-Adresse, um Deinen Mitgliedsantrag abzuschließen.',
+        confirmEmailSuccess:
+          'Deine E-Mail-Adresse ist bestätigt. Du erhältst in Kürze eine E-Mail mit Deiner Beitrittserklärung. Danke für Deine Unterstützung!',
+        confirmEmailInvalid:
+          'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.',
+        confirmEmailFailed:
+          'Die Bestätigung hat nicht funktioniert. Bitte versuche es später erneut.',
         search: 'Suchen',
       },
     },

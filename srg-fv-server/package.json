@@ -11,6 +11,7 @@
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
+    "@types/iban": "^0.0.35",
     "@types/node": "^22.14.1",
     "@types/pdfkit": "^0.13.9",
     "dotenv": "^16.5.0",
@@ -24,6 +25,7 @@
   "dependencies": {
     "@srg-fv/srg-fv-contract": "^0.0.2",
     "cors": "^2.8.5",
+    "iban": "^0.0.14",
     "jsonwebtoken": "^9.0.2",
     "keycloak-connect": "^26.1.1",
     "mysql2": "^3.14.0",

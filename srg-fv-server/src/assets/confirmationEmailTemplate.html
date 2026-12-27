@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>{{title}}</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f4f4f2">
+    <!-- Preview text shown in the inbox list -->
+    <div style="display: none; max-height: 0; overflow: hidden">
+      Nur noch ein Klick, dann ist Dein Mitgliedsantrag vollständig.
+    </div>
+
+    <!-- Tables and inline styles because Outlook ignores most modern CSS -->
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      bgcolor="#f4f4f2">
+      <tr>
+        <td align="center" style="padding: 32px 12px">
+          <table
+            role="presentation"
+            width="600"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            bgcolor="#ffffff"
+            style="
+              width: 100%;
+              max-width: 600px;
+              background-color: #ffffff;
+              font-family: 'Open Sans', Arial, sans-serif;
+              color: #333333;
+            ">
+            <tr>
+              <td
+                height="6"
+                bgcolor="#ffd000"
+                style="height: 6px; font-size: 0; line-height: 0">
+                &nbsp;
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 28px 32px 12px 32px">
+                <img
+                  src="cid:uniqueImageCID"
+                  alt="Förderverein SRG Stuttgart"
+                  width="220"
+                  style="
+                    display: block;
+                    width: 220px;
+                    height: auto;
+                    border: 0;
+                  " />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 32px 32px 32px">
+                <h1
+                  style="
+                    margin: 0 0 24px 0;
+                    font-size: 22px;
+                    line-height: 30px;
+                    font-weight: bold;
+                    color: #222222;
+                  ">
+                  Bitte bestätige Deine E-Mail-Adresse
+                </h1>
+                <p
+                  style="
+                    margin: 0 0 16px 0;
+                    font-size: 16px;
+                    line-height: 25px;
+                  ">
+                  Hallo,
+                </p>
+                <p
+                  style="
+                    margin: 0 0 24px 0;
+                    font-size: 16px;
+                    line-height: 25px;
+                  ">
+                  mit dieser E-Mail-Adresse wurde ein Mitgliedsantrag beim
+                  Förderverein der Schiedsrichter-Gruppe Stuttgart gestellt.
+                  Bitte bestätige sie, damit wir den Antrag bearbeiten können.
+                </p>
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="margin: 0 0 24px 0">
+                  <tr>
+                    <td bgcolor="#ffd000" style="background-color: #ffd000">
+                      <a
+                        href="{{link}}"
+                        style="
+                          display: inline-block;
+                          padding: 14px 28px;
+                          font-size: 16px;
+                          line-height: 20px;
+                          font-weight: bold;
+                          color: #222222;
+                          text-decoration: none;
+                        "
+                        >E-Mail-Adresse bestätigen</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p
+                  style="
+                    margin: 0 0 24px 0;
+                    font-size: 13px;
+                    line-height: 20px;
+                    color: #6b6b6b;
+                  ">
+                  Falls der Button nicht funktioniert, öffne diesen Link:<br />
+                  <a
+                    href="{{link}}"
+                    style="color: #6b6b6b; word-break: break-all"
+                    >{{link}}</a
+                  >
+                </p>
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="margin: 0 0 24px 0">
+                  <tr>
+                    <td
+                      bgcolor="#fffaeb"
+                      style="
+                        padding: 16px 20px;
+                        background-color: #fffaeb;
+                        border-left: 4px solid #ffd000;
+                        font-size: 15px;
+                        line-height: 23px;
+                      ">
+                      <strong>Du hast keinen Antrag gestellt?</strong><br />
+                      Dann ignoriere diese E-Mail einfach. Ohne Bestätigung
+                      löschen wir die Angaben nach 7 Tagen automatisch.
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin: 0; font-size: 16px; line-height: 25px">
+                  Mit sportlichen Grüßen<br />
+                  <strong>Förderverein SRG Stuttgart</strong>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td
+                align="center"
+                style="
+                  padding: 18px 32px;
+                  border-top: 1px solid #dcdbd7;
+                  font-size: 12px;
+                  line-height: 18px;
+                  color: #6b6b6b;
+                ">
+                Förderverein der Schiedsrichter-Gruppe Stuttgart e.V.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

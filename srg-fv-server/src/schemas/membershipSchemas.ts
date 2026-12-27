@@ -1,25 +1,80 @@
+import { isValid as isValidIban } from 'iban';
 import { z } from 'zod';
+import { isSignature } from '../helper/signature';
 
-export const applyMembershipOptionsSchema = z.object({
-  lastName: z.string(),
-  firstName: z.string(),
-  email: z.email(),
-  dateOfBirth: z.string(),
-  street: z.string(),
-  zip: z.string(),
-  city: z.string(),
-  memberSignature: z.string(),
-  isMemberNotAccountHolder: z.boolean(),
-  lastNameSepa: z.string().optional().nullable(),
-  firstNameSepa: z.string().optional().nullable(),
-  streetSepa: z.string().optional().nullable(),
-  zipSepa: z.string().optional().nullable(),
-  citySepa: z.string().optional().nullable(),
-  bank: z.string(),
-  bic: z.string(),
-  iban: z.string(),
-  mandate: z.string(),
-  sepaSignature: z.string(),
+// 50 characters is the size of the database columns
+const optionalText = z.string().trim().max(50).optional().nullable();
+const requiredText = z.string().trim().min(1).max(50);
+
+const signatureSchema = z
+  .string()
+  .refine(isSignature, { error: 'not a valid JPEG signature' });
+
+// The app sends the date as "2000-12-31 00:00:00"
+const dateOfBirthSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2} 00:00:00$/)
+  .transform((value) => value.slice(0, 10))
+  .pipe(z.iso.date())
+  .refine(
+    (value) => {
+      const latest = new Date();
+      latest.setFullYear(latest.getFullYear() - 10);
+
+      return value >= '1900-01-01' && new Date(value) < latest;
+    },
+    { error: 'not a plausible date of birth' },
+  );
+
+const accountHolderFields = [
+  'lastNameSepa',
+  'firstNameSepa',
+  'streetSepa',
+  'zipSepa',
+  'citySepa',
+] as const;
+
+export const applyMembershipOptionsSchema = z
+  .object({
+    lastName: requiredText,
+    firstName: requiredText,
+    email: z.email().max(50),
+    dateOfBirth: dateOfBirthSchema,
+    street: requiredText,
+    zip: z.string().regex(/^\d{5}$/),
+    city: requiredText,
+    memberSignature: signatureSchema,
+    isMemberNotAccountHolder: z.boolean(),
+    lastNameSepa: optionalText,
+    firstNameSepa: optionalText,
+    streetSepa: optionalText,
+    zipSepa: optionalText,
+    citySepa: optionalText,
+    bank: requiredText,
+    bic: requiredText,
+    iban: z
+      .string()
+      .max(50)
+      .refine((value) => isValidIban(value), { error: 'not a valid IBAN' }),
+    mandate: requiredText,
+    sepaSignature: signatureSchema,
+  })
+  .superRefine((data, context) => {
+    if (!data.isMemberNotAccountHolder) return;
+
+    for (const field of accountHolderFields) {
+      if (!data[field]) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'required for a different account holder',
+        });
+      }
+    }
+  });
+
+export const confirmMembershipOptionsSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
 
 export const getMembershipPdfOptionsSchema = z.object({

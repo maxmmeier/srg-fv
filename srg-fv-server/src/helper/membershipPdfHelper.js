@@ -1,7 +1,59 @@
 import PDFDocument from 'pdfkit';
 import { buffer } from 'stream/consumers';
 
-export async function generateMembershipPdf(membership) {
+const fontSize = 10;
+const labelWidths = [50, 85];
+const columnGap = 5;
+const paddingX = 2.5;
+const paddingTop = 5;
+
+// Draws rows of [label, value, label, value] with the values underlined.
+// Not doc.table(): it wraps long values and sometimes replaces the last word
+// with "…". Here a value stays on one line and shrinks if it is too long.
+function drawFields(doc, rows) {
+  const left = doc.page.margins.left;
+  const valueWidth =
+    (doc.page.contentWidth - labelWidths[0] - labelWidths[1] - columnGap) / 2;
+  doc.font('Helvetica').fontSize(fontSize);
+  const rowHeight = paddingTop + doc.currentLineHeight(true);
+  let y = doc.y;
+
+  for (const row of rows) {
+    const baseline = y + rowHeight - 3;
+    let x = left;
+
+    labelWidths.forEach((labelWidth, index) => {
+      const [label, value] = row.slice(index * 2, index * 2 + 2);
+      const text = String(value ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const options = { lineBreak: false, baseline: 'alphabetic' };
+
+      doc.fontSize(fontSize).text(label, x + paddingX, baseline, options);
+      x += labelWidth;
+
+      const available = valueWidth - 2 * paddingX;
+      const scale = Math.min(1, available / doc.widthOfString(text));
+      doc
+        .fontSize(fontSize * scale)
+        .text(text, x + paddingX, baseline, options);
+      doc
+        .lineWidth(1)
+        .moveTo(x, y + rowHeight)
+        .lineTo(x + valueWidth, y + rowHeight)
+        .stroke('black');
+      x += valueWidth + columnGap;
+    });
+
+    y += rowHeight;
+  }
+
+  doc.fontSize(fontSize);
+  doc.x = left;
+  doc.y = y;
+}
+
+export async function generateMembershipPdf(membership, signatures) {
   const doc = new PDFDocument({ size: 'A4' });
 
   doc.image('./src/assets/full_logo.jpg', 370, 10, {
@@ -32,96 +84,25 @@ export async function generateMembershipPdf(membership) {
 
   doc.moveDown();
 
-  doc.table({
-    rowStyles: {
-      border: [0, 0, 0, 0],
-    },
-    columnStyles: ['50', '*', '5', '85', '*'],
-    data: [
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Name:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.lastName,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Vorname:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.firstName,
-        },
-      ],
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'E-Mail:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.email,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Geb.-Datum:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.dateOfBirth.toLocaleDateString('de-DE', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          }),
-        },
-      ],
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Straße:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.street,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'PLZ, Ort:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.zip + ' ' + membership.city,
-        },
-      ],
+  drawFields(doc, [
+    ['Name:', membership.lastName, 'Vorname:', membership.firstName],
+    [
+      'E-Mail:',
+      membership.email,
+      'Geb.-Datum:',
+      membership.dateOfBirth.toLocaleDateString('de-DE', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
     ],
-  });
+    [
+      'Straße:',
+      membership.street,
+      'PLZ, Ort:',
+      `${membership.zip} ${membership.city}`,
+    ],
+  ]);
 
   doc.moveDown();
 
@@ -133,7 +114,7 @@ export async function generateMembershipPdf(membership) {
     })}`,
   );
 
-  doc.image(membership.memberSignature, 80, 310, {
+  doc.image(signatures.member, 80, 310, {
     height: 50,
     width: 440,
     align: 'left',
@@ -181,131 +162,27 @@ export async function generateMembershipPdf(membership) {
 
   doc.moveDown();
 
-  doc.table({
-    rowStyles: {
-      border: [0, 0, 0, 0],
-    },
-    columnStyles: ['50', '*', '5', '85', '*'],
-    data: [
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Name:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.isMemberNotAccountHolder
-            ? membership.lastNameSepa
-            : membership.lastName,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Vorname:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.isMemberNotAccountHolder
-            ? membership.firstNameSepa
-            : membership.firstName,
-        },
-      ],
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Straße:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.isMemberNotAccountHolder
-            ? membership.streetSepa
-            : membership.street,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'PLZ, Ort:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text:
-            (membership.isMemberNotAccountHolder
-              ? membership.zipSepa
-              : membership.zip) +
-            ' ' +
-            (membership.isMemberNotAccountHolder
-              ? membership.citySepa
-              : membership.city),
-        },
-      ],
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Bank:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.bank,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'BIC:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.bic,
-        },
-      ],
-      [
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'IBAN:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.iban,
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: '',
-        },
-        {
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: 'Mandatsreferenz:',
-        },
-        {
-          border: [0, 0, 1, 0],
-          borderColor: 'black',
-          padding: ['.5em', '.25em', 0, '.25em'],
-          text: membership.mandate,
-        },
-      ],
+  const accountHolder = membership.isMemberNotAccountHolder
+    ? {
+        lastName: membership.lastNameSepa,
+        firstName: membership.firstNameSepa,
+        street: membership.streetSepa,
+        zip: membership.zipSepa,
+        city: membership.citySepa,
+      }
+    : membership;
+
+  drawFields(doc, [
+    ['Name:', accountHolder.lastName, 'Vorname:', accountHolder.firstName],
+    [
+      'Straße:',
+      accountHolder.street,
+      'PLZ, Ort:',
+      `${accountHolder.zip} ${accountHolder.city}`,
     ],
-  });
+    ['Bank:', membership.bank, 'BIC:', membership.bic],
+    ['IBAN:', membership.iban, 'Mandatsreferenz:', membership.mandate],
+  ]);
 
   doc.moveDown();
 
@@ -317,7 +194,7 @@ export async function generateMembershipPdf(membership) {
     })}`,
   );
 
-  doc.image(membership.sepaSignature, 80, 660, {
+  doc.image(signatures.sepa, 80, 660, {
     height: 50,
     width: 440,
     align: 'left',

@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipOptions';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import { FormTexField } from '../../shared/FormTextField';
 import Grid from '@mui/material/Grid';
@@ -19,6 +20,7 @@ type Props = Readonly<{
 
 export function ApplyForm({ submit }: Props) {
   const { t } = useTranslation();
+  const [hasFailed, setHasFailed] = useState(false);
 
   type ApplyInput = z.infer<typeof ApplySchema>;
 
@@ -149,9 +151,16 @@ export function ApplyForm({ submit }: Props) {
       sepaSignature: data.sepaSignature,
     };
 
-    await axios
-      .post(import.meta.env.VITE_BACKEND_URL + 'membership/apply', result)
-      .then(() => submit());
+    setHasFailed(false);
+    try {
+      await axios.post(
+        import.meta.env.VITE_BACKEND_URL + 'membership/apply',
+        result,
+      );
+    } catch {
+      setHasFailed(true);
+      return;
+    }
     reset(defaultValues);
     submit();
   }, []);
@@ -441,6 +450,12 @@ export function ApplyForm({ submit }: Props) {
           />
         </Grid>
       </Grid>
+
+      {hasFailed && (
+        <Alert severity='error' sx={{ marginTop: 2 }}>
+          {t('applyFailed')}
+        </Alert>
+      )}
 
       <Button
         variant='contained'

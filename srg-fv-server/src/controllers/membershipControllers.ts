@@ -9,6 +9,7 @@ import {
   getPdf as internalGetPdf,
   deleteMembership as internalDeleteMembership,
 } from '../logic/membershipLogic';
+import { confirmMembership as internalConfirmMembership } from '../logic/membershipConfirmationLogic';
 
 dotenv.config();
 
@@ -23,6 +24,20 @@ export async function applyMembership(
     await internalAddMemebership(options);
 
     res.status(201).json();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function confirmMembership(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const confirmed = await internalConfirmMembership(req.body.token);
+
+    res.status(confirmed ? 204 : 404).json();
   } catch (error) {
     next(error);
   }

@@ -14,6 +14,7 @@ export function Footer() {
         sx={{
           justifyContent: 'space-between',
           alignItems: 'center',
+          fontSize: { xs: '10px', md: '16px' },
         }}>
         <Box>&copy;&nbsp;{t('copyRightSupportAssociation')}</Box>
 
@@ -26,13 +27,13 @@ export function Footer() {
             {t('source')}
           </Link>
           <Link
-            href='datenschutz'
+            href='/datenschutz'
             underline='hover'
             color='textSecondary'
             sx={{ marginRight: 1 }}>
             {t('privacy')}
           </Link>
-          <Link href='impressum' underline='hover' color='textSecondary'>
+          <Link href='/impressum' underline='hover' color='textSecondary'>
             {t('imprint')}
           </Link>
         </Box>

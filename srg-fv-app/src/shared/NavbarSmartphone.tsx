@@ -32,14 +32,12 @@ export function NavbarSmartphone() {
           anchorEl={anchorElNav}
           open={Boolean(anchorElNav)}
           onClose={handleCloseNavMenu}>
-          {authenticated ? (
+          {authenticated && (
             <MenuItem onClick={handleCloseNavMenu}>
               <Link href='/mitglieder' underline='none' color='textPrimary'>
                 {t('members')}
               </Link>
             </MenuItem>
-          ) : (
-            <></>
           )}
 
           <MenuItem onClick={handleCloseNavMenu}>
@@ -56,7 +54,7 @@ export function NavbarSmartphone() {
           variant='h6'
           color='textPrimary'
           sx={{ marginRight: 2, fontWeight: 600 }}>
-          {t('supportAssociationSrgStuttgart')}
+          {t('supportAssociationSrgStuttgartShort')}
         </Link>
       </Box>
     </>

@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 type Props = Readonly<{
   fieldName: string;
   fieldState: ControllerFieldState;
+  // Needed if the box can be ticked from the start
+  checked?: boolean;
 }>;
 
 export function FormCheckbox({ fieldName, fieldState, ...props }: Props) {

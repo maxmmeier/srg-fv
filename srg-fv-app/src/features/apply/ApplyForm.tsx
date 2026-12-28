@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipOptions';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
+import Alert from '@mui/material/Alert';
 import Typography from '@mui/material/Typography';
 import { FormTexField } from '../../shared/FormTextField';
 import Grid from '@mui/material/Grid';
@@ -11,7 +12,9 @@ import { FormSignature } from '../../shared/FormSignature';
 import { FormCheckbox } from '../../shared/FormCheckbox';
 import { Button } from '../../shared/buttons/Button';
 import * as z from 'zod';
-import { formatIban, validateIban } from './Iban';
+import { createApplySchema, toMembershipData } from './membershipSchema';
+
+type ApplyInput = z.infer<ReturnType<typeof createApplySchema>>;
 
 type Props = Readonly<{
   submit: () => void;
@@ -19,8 +22,7 @@ type Props = Readonly<{
 
 export function ApplyForm({ submit }: Props) {
   const { t } = useTranslation();
-
-  type ApplyInput = z.infer<typeof ApplySchema>;
+  const [error, setError] = useState<string | null>(null);
 
   const defaultValues: ApplyInput = {
     lastName: '',
@@ -44,114 +46,33 @@ export function ApplyForm({ submit }: Props) {
     sepaSignature: '',
   };
 
-  const ApplySchema = z
-    .object({
-      lastName: z.string().min(1, t('lastNameFeedback')),
-      firstName: z.string().min(1, t('firstNameFeedback')),
-      email: z.email(t('emailFeedback')),
-      dateOfBirth: z.iso.date(),
-      street: z.string().min(1, t('streetFeedback')),
-      zip: z.string().regex(/^\d{5}$/, t('zipFeedback')),
-      city: z.string().min(1, t('cityFeedback')),
-      memberSignature: z.string().min(1, t('signatureFeedback')),
-      isMemberNotAccountHolder: z.boolean(),
-      lastNameSepa: z.string(),
-      firstNameSepa: z.string(),
-      streetSepa: z.string(),
-      zipSepa: z.string(),
-      citySepa: z.string(),
-      bank: z.string().min(1, t('bankFeedback')),
-      bic: z.string().min(1, t('bicFeedback')),
-      iban: z.string().min(1, t('ibanFeedback')),
-      mandate: z.string().min(1, t('mandateFeedback')),
-      sepaSignature: z.string().min(1, t('signatureFeedback')),
-    })
-    .refine(
-      (data) => !data.isMemberNotAccountHolder || data.lastNameSepa.length > 0,
-      {
-        error: t('lastNameFeedback'),
-        path: ['lastNameSepa'],
-      },
-    )
-    .refine(
-      (data) => !data.isMemberNotAccountHolder || data.firstNameSepa.length > 0,
-      {
-        error: t('firstNameFeedback'),
-        path: ['firstNameSepa'],
-      },
-    )
-    .refine(
-      (data) => !data.isMemberNotAccountHolder || data.streetSepa.length > 0,
-      {
-        error: t('streetFeedback'),
-        path: ['streetSepa'],
-      },
-    )
-    .refine(
-      (data) => !data.isMemberNotAccountHolder || data.zipSepa.length > 0,
-      {
-        error: t('zipFeedback'),
-        path: ['zipSepa'],
-      },
-    )
-    .refine(
-      (data) => !data.isMemberNotAccountHolder || data.citySepa.length > 0,
-      {
-        error: t('cityFeedback'),
-        path: ['citySepa'],
-      },
-    )
-    .refine((data) => validateIban(data.iban), {
-      error: t('ibanInvalidFeedback'),
-      path: ['iban'],
-    })
-    .refine(
-      (data) =>
-        new Date(data.dateOfBirth) <
-        new Date(new Date().setFullYear(new Date().getFullYear() - 10)),
-      {
-        error: t('dateOfBirthFeedback'),
-        path: ['dateOfBirth'],
-      },
-    );
-
-  const { register, control, handleSubmit, reset, watch, setValue } =
+  const { register, control, handleSubmit, reset, watch, setValue, formState } =
     useForm<ApplyInput>({
       defaultValues: defaultValues,
-      resolver: zodResolver(ApplySchema),
+      resolver: zodResolver(createApplySchema(t)),
     });
 
   const showSepa = watch('isMemberNotAccountHolder', true);
 
   const onSubmit = useCallback(async (data: ApplyInput) => {
-    var result: ApplyMembershipOptions = {
-      lastName: data.lastName,
-      firstName: data.firstName,
-      email: data.email,
-      dateOfBirth: new Date(`${data.dateOfBirth}`)
-        .toISOString()
-        .slice(0, 19)
-        .replace('T', ' '),
-      street: data.street,
-      zip: data.zip,
-      city: data.city,
+    const result: ApplyMembershipOptions = {
+      ...toMembershipData(data),
       memberSignature: data.memberSignature,
-      isMemberNotAccountHolder: data.isMemberNotAccountHolder,
-      lastNameSepa: data.lastNameSepa,
-      firstNameSepa: data.firstNameSepa,
-      streetSepa: data.streetSepa,
-      zipSepa: data.zipSepa,
-      citySepa: data.citySepa,
-      bank: data.bank,
-      bic: data.bic,
-      iban: formatIban(data.iban),
-      mandate: data.mandate,
       sepaSignature: data.sepaSignature,
     };
 
-    await axios
-      .post(import.meta.env.VITE_BACKEND_URL + 'membership/apply', result)
-      .then(() => submit());
+    setError(null);
+    try {
+      await axios.post(
+        import.meta.env.VITE_BACKEND_URL + 'membership/apply',
+        result,
+      );
+    } catch (error) {
+      const isLimited =
+        axios.isAxiosError(error) && error.response?.status === 429;
+      setError(isLimited ? 'applyTooMany' : 'applyFailed');
+      return;
+    }
     reset(defaultValues);
     submit();
   }, []);
@@ -442,10 +363,17 @@ export function ApplyForm({ submit }: Props) {
         </Grid>
       </Grid>
 
+      {error && (
+        <Alert severity='error' sx={{ marginTop: 2 }}>
+          {t(error)}
+        </Alert>
+      )}
+
       <Button
         variant='contained'
         color='primary'
         type='submit'
+        disabled={formState.isSubmitting}
         sx={{ float: 'right', marginTop: 2 }}>
         {t('submit')}
       </Button>

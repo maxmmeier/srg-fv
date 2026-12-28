@@ -37,7 +37,7 @@ export async function getAppointments(): Promise<Appointment[]> {
   const sql = `
     SELECT id, timestamp, location, name
     FROM appointment
-    WHERE timestamp > CURRENT_TIMESTAMP()
+    WHERE timestamp > UTC_TIMESTAMP()
     ORDER BY timestamp`;
 
   const [rows] = await connection.execute<Appointment[]>(sql, []);

@@ -1,17 +1,36 @@
-import { getConnection } from './logicBase';
+import { getConnection, withTransaction } from './logicBase';
+import { decrypt, encrypt } from '../helper/encryption';
 import { ShortMembership } from '../entities/shortmembership';
 import { Membership } from '../entities/membership';
 import { generateMembershipPdf } from '../helper/membershipPdfHelper';
+import { decodeSignature } from '../helper/signature';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { Pool, PoolConnection } from 'mysql2/promise';
 import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipOptions';
 import { ShortMembershipList } from '@srg-fv/srg-fv-contract/shortMembershipList';
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 
+// What admins can enter, the signatures only come from the application
+export type MembershipData = Omit<
+  ApplyMembershipOptions,
+  'memberSignature' | 'sepaSignature'
+>;
+
 const itemsPerPage = 15;
 
-export async function addMembership(options: ApplyMembershipOptions) {
-  const connection = getConnection();
+// Applications without a confirmed email address are not members yet
+export const isConfirmed = `
+  NOT EXISTS (
+    SELECT 1
+    FROM membership_confirmation c
+    WHERE c.id = membership.id
+  )`;
 
+// Returns the id of the new membership
+async function insertMembership(
+  connection: Pool | PoolConnection,
+  options: ApplyMembershipOptions,
+): Promise<number> {
   const sql = `
     insert into membership 
     (lastName,
@@ -46,30 +65,45 @@ export async function addMembership(options: ApplyMembershipOptions) {
     options.city,
     options.memberSignature,
     options.isMemberNotAccountHolder,
-    options.lastNameSepa,
-    options.firstNameSepa,
-    options.streetSepa,
-    options.zipSepa,
-    options.citySepa,
+    options.lastNameSepa ?? null,
+    options.firstNameSepa ?? null,
+    options.streetSepa ?? null,
+    options.zipSepa ?? null,
+    options.citySepa ?? null,
     options.bank,
-    options.bic,
-    options.iban,
+    encrypt(options.bic),
+    encrypt(options.iban),
     options.mandate,
     options.sepaSignature,
   ];
 
   const [result] = await connection.execute<ResultSetHeader>(sql, values);
 
-  const sql2 = `
-    insert into membership_email
-    (id, sent)
+  return result.insertId;
+}
+
+export async function addMembership(options: ApplyMembershipOptions) {
+  const sql = `
+    insert into membership_confirmation
+    (id, expires)
     VALUES
-    (?, ?)
+    (?, UTC_TIMESTAMP() + INTERVAL 7 DAY)
   `;
 
-  const values2 = [result.insertId, false];
+  await withTransaction(async (transaction) => {
+    const id = await insertMembership(transaction, options);
+    await transaction.execute(sql, [id]);
+  });
+}
 
-  await connection.execute(sql2, values2);
+// For members added by an admin. They count as confirmed right away and get no
+// emails, because those are only sent for entries in the other two tables.
+export async function createMembership(data: MembershipData) {
+  await insertMembership(getConnection(), {
+    ...data,
+    memberSignature: '',
+    sepaSignature: '',
+  });
 }
 
 export async function getMemberships(
@@ -79,10 +113,19 @@ export async function getMemberships(
   const connection = getConnection();
 
   const sql = `
-    SELECT id, lastName, firstName
+    SELECT id, lastName, firstName,
+      CASE
+        WHEN memberSignature <> '' THEN 'signed'
+        WHEN EXISTS (
+          SELECT 1
+          FROM membership_signature_request r
+          WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
+        ) THEN 'requested'
+        ELSE 'missing'
+      END AS signatureStatus
     FROM membership
-    WHERE ? or firstName like ? or lastName like ?
-    ORDER BY lastName
+    WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
+    ORDER BY lastName, firstName, id
     LIMIT ? OFFSET ?`;
 
   const offset = (page - 1) * itemsPerPage;
@@ -98,7 +141,7 @@ export async function getMemberships(
   const sql2 = `
     SELECT COUNT(*) as "count"
     FROM membership
-    WHERE  ? or firstName like ? or lastName like ?
+    WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
   `;
 
   const [rows2] = await connection.execute<RowDataPacket[]>(sql2, [
@@ -117,30 +160,181 @@ export async function getMemberships(
 export async function getMembership(id: number): Promise<Membership> {
   const connection = getConnection();
 
+  // The column is spelled isMemberNotAccountholder in the database
   const sql = `
-    SELECT *
+    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
     FROM membership
     WHERE id = ?`;
 
   const [rows] = await connection.execute<Membership[]>(sql, [id]);
   const membership = rows[0];
 
-  return membership;
+  if (!membership) {
+    throw new Error(`Membership ${id} not found`);
+  }
+
+  return decryptMembership(membership);
+}
+
+function decryptMembership(membership: Membership): Membership {
+  return {
+    ...membership,
+    iban: decrypt(membership.iban),
+    bic: decrypt(membership.bic),
+  };
+}
+
+// Leaves out the signatures
+export function toMembershipData(membership: Membership): MembershipData {
+  return {
+    lastName: membership.lastName,
+    firstName: membership.firstName,
+    email: membership.email,
+    dateOfBirth: new Date(membership.dateOfBirth).toISOString().slice(0, 10),
+    street: membership.street,
+    zip: membership.zip,
+    city: membership.city,
+    isMemberNotAccountHolder: Boolean(membership.isMemberNotAccountHolder),
+    lastNameSepa: membership.lastNameSepa,
+    firstNameSepa: membership.firstNameSepa,
+    streetSepa: membership.streetSepa,
+    zipSepa: membership.zipSepa,
+    citySepa: membership.citySepa,
+    bank: membership.bank,
+    bic: membership.bic,
+    iban: membership.iban,
+    mandate: membership.mandate,
+  };
+}
+
+// Members added by an admin have no signatures until they sign online
+function decodeOptionalSignature(value: string): Buffer | undefined {
+  return value === '' ? undefined : decodeSignature(value);
 }
 
 export async function getPdf(membership: Membership): Promise<MembershipPdf> {
-  return generateMembershipPdf(membership);
+  return generateMembershipPdf(membership, {
+    member: decodeOptionalSignature(membership.memberSignature),
+    sepa: decodeOptionalSignature(membership.sepaSignature),
+  });
+}
+
+// What the account holder agrees to by signing the SEPA mandate. The address is
+// left out, so that a typo or a move does not require new signatures.
+// The app warns the admin with the same rules, see mandate.ts there.
+function getMandate(data: MembershipData): string {
+  const [lastName, firstName] = data.isMemberNotAccountHolder
+    ? [data.lastNameSepa, data.firstNameSepa]
+    : [data.lastName, data.firstName];
+
+  return JSON.stringify([
+    lastName,
+    firstName,
+    data.bank,
+    data.bic,
+    data.iban,
+    data.mandate,
+  ]);
+}
+
+// Returns false if there is no such member. An open signature link becomes
+// invalid, so that nobody signs data that has changed in the meantime. Existing
+// signatures are deleted if they were given for a different mandate.
+export async function updateMembership(
+  id: number,
+  options: MembershipData,
+): Promise<boolean> {
+  const sql = `
+    UPDATE membership
+    SET lastName = ?,
+      firstName = ?,
+      email = ?,
+      dateOfBirth = ?,
+      street = ?,
+      zip = ?,
+      city = ?,
+      isMemberNotAccountHolder = ?,
+      lastNameSepa = ?,
+      firstNameSepa = ?,
+      streetSepa = ?,
+      zipSepa = ?,
+      citySepa = ?,
+      bank = ?,
+      bic = ?,
+      iban = ?,
+      mandate = ?
+    WHERE id = ?`;
+
+  const values = [
+    options.lastName,
+    options.firstName,
+    options.email,
+    options.dateOfBirth,
+    options.street,
+    options.zip,
+    options.city,
+    options.isMemberNotAccountHolder,
+    options.lastNameSepa ?? null,
+    options.firstNameSepa ?? null,
+    options.streetSepa ?? null,
+    options.zipSepa ?? null,
+    options.citySepa ?? null,
+    options.bank,
+    encrypt(options.bic),
+    encrypt(options.iban),
+    options.mandate,
+    id,
+  ];
+
+  return withTransaction(async (transaction) => {
+    const [rows] = await transaction.execute<Membership[]>(
+      `SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
+      FROM membership
+      WHERE id = ? AND ${isConfirmed}
+      FOR UPDATE`,
+      [id],
+    );
+    if (rows.length === 0) return false;
+
+    const previous = toMembershipData(decryptMembership(rows[0]));
+
+    await transaction.execute(sql, values);
+    await transaction.execute(
+      'DELETE FROM membership_signature_request WHERE id = ?',
+      [id],
+    );
+
+    if (getMandate(previous) !== getMandate(options)) {
+      await transaction.execute(
+        `UPDATE membership
+        SET memberSignature = '', sepaSignature = ''
+        WHERE id = ?`,
+        [id],
+      );
+      // Signing again adds a new entry, which sends the new PDF
+      await transaction.execute('DELETE FROM membership_email WHERE id = ?', [
+        id,
+      ]);
+    }
+
+    return true;
+  });
 }
 
 export async function deleteMembership(id: number) {
-  const connection = getConnection();
-
-  const sql = `
-    DELETE
-    FROM membership
-    WHERE id = ?`;
-
-  await connection.execute(sql, [id]);
-
-  return;
+  await withTransaction(async (transaction) => {
+    await transaction.execute(
+      'SELECT id FROM membership WHERE id = ? FOR UPDATE',
+      [id],
+    );
+    // Explicitly, so this works with and without ON DELETE CASCADE
+    await transaction.execute(
+      'DELETE FROM membership_signature_request WHERE id = ?',
+      [id],
+    );
+    await transaction.execute('DELETE FROM membership_email WHERE id = ?', [
+      id,
+    ]);
+    await transaction.execute('DELETE FROM membership WHERE id = ?', [id]);
+  });
 }

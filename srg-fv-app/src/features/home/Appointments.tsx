@@ -2,39 +2,42 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Appointment } from '@srg-fv/srg-fv-contract/appointments';
 import axios from 'axios';
-import useKeycloak from '../../shared/useKeycloak';
-import { AddButton } from '../../shared/AddButton';
-import { DeleteButton } from '../../shared/DeleteButton';
+import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { AddAppointmentModal } from './AddAppointmentModal';
-import TableContainer from '@mui/material/TableContainer';
-import Table from '@mui/material/Table';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import TableCell from '@mui/material/TableCell';
-import TableBody from '@mui/material/TableBody';
+import { AppointmentList } from './AppointmentList';
+import { SectionHeading } from './SectionHeading';
+import { AddButton } from '../../shared/AddButton';
+import useKeycloak from '../../shared/useKeycloak';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
 export function Appointments() {
   const { t } = useTranslation();
-  const { authenticated, keycloak } = useKeycloak();
+  const { authenticated } = useKeycloak();
+  const { authRequest, errorMessage } = useAuthRequest();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const [deleteAppointmentId, setDeleteAppointmentId] = useState<number | null>(
     null,
   );
 
-  const config = {
-    headers: {
-      authorization: `Bearer ${keycloak?.token}`,
-    },
-  };
-
-  const readAppointments = () => {
-    axios.get(import.meta.env.VITE_BACKEND_URL + 'appointment').then((res) => {
+  const readAppointments = async () => {
+    try {
+      const res = await axios.get(
+        import.meta.env.VITE_BACKEND_URL + 'appointment',
+      );
       setAppointments(res.data as Appointment[]);
-    });
+      setIsLoaded(true);
+      setHasFailed(false);
+    } catch (error) {
+      console.error('Loading the appointments failed:', error);
+      setHasFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -43,54 +46,35 @@ export function Appointments() {
 
   return (
     <>
-      <TableContainer sx={{ width: '100%' }}>
-        <Table size='small'>
-          <TableHead>
-            <TableRow>
-              <TableCell>
-                <Typography variant='h6'>{t('date')}</Typography>
-              </TableCell>
-              <TableCell>
-                <Typography variant='h6'>{t('appointmentName')}</Typography>
-              </TableCell>
-              <TableCell>
-                <Typography variant='h6'>{t('location')}</Typography>
-              </TableCell>
-              {authenticated && (
-                <TableCell align='right'>
-                  <AddButton setShow={setOpenAdd}></AddButton>
-                </TableCell>
-              )}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {appointments.map((appointment) => (
-              <TableRow key={appointment.id}>
-                <TableCell>
-                  {new Date(appointment.timestamp).toLocaleString('de-DE', {
-                    weekday: 'short',
-                    year: 'numeric',
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </TableCell>
-                <TableCell>{appointment.name}</TableCell>
-                <TableCell>{appointment.location}</TableCell>
-                {authenticated && (
-                  <TableCell align='right'>
-                    <DeleteButton
-                      id={appointment.id}
-                      setDeleteId={setDeleteAppointmentId}
-                      setShow={setOpenDelete}></DeleteButton>
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+        <SectionHeading>{t('appointments')}</SectionHeading>
+        {authenticated && <AddButton setShow={setOpenAdd} />}
+      </Box>
+
+      <AppointmentList
+        appointments={appointments}
+        handleDelete={(id) => {
+          setDeleteAppointmentId(id);
+          setOpenDelete(true);
+        }}
+      />
+
+      {hasFailed && (
+        <Alert severity='error' sx={{ marginTop: 2 }}>
+          {t('appointmentsFailed')}
+        </Alert>
+      )}
+
+      {isLoaded && !hasFailed && appointments.length === 0 && (
+        <Typography color='textSecondary' sx={{ marginTop: 2 }}>
+          {t('noAppointments')}
+        </Typography>
+      )}
 
       <ConfirmationModal
         open={openDelete}
@@ -106,18 +90,16 @@ export function Appointments() {
         }}
         handleConfirm={() => {
           setOpenDelete(false);
-          axios
-            .delete(
-              import.meta.env.VITE_BACKEND_URL +
-                'appointment/' +
-                deleteAppointmentId,
-              config,
-            )
-            .then(() => {
-              setAppointments(
-                appointments.filter((a) => a.id !== deleteAppointmentId),
-              );
-            });
+          authRequest({
+            method: 'delete',
+            url: 'appointment/' + deleteAppointmentId,
+          }).then((res) => {
+            if (!res) return;
+
+            setAppointments(
+              appointments.filter((a) => a.id !== deleteAppointmentId),
+            );
+          });
         }}></ConfirmationModal>
 
       <AddAppointmentModal
@@ -125,17 +107,20 @@ export function Appointments() {
         handleClose={() => {
           setOpenAdd(false);
         }}
-        handleConfirm={(body) => {
-          setOpenAdd(false);
-          axios({
+        handleConfirm={async (body) => {
+          const res = await authRequest({
             method: 'post',
-            url: import.meta.env.VITE_BACKEND_URL + 'appointment/',
-            headers: config.headers,
+            url: 'appointment/',
             data: body,
-          }).then(() => {
-            readAppointments();
           });
+          if (!res) return false;
+
+          setOpenAdd(false);
+          readAppointments();
+          return true;
         }}></AddAppointmentModal>
+
+      {errorMessage}
     </>
   );
 }

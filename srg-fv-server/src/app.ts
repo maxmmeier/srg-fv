@@ -20,6 +20,10 @@ const options: cors.CorsOptions = {
 
 const app = express();
 
+// Number of reverse proxies in front of the server. Without it the rate limit
+// would see the proxy's address and count all visitors as one.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
+
 const keycloakConfig = {
   'confidential-port': 0,
   realm: process.env.KEYCLOAK_REALM,
@@ -34,6 +38,12 @@ app.use(keycloak.middleware());
 
 app.use(cors(options));
 
+// These contain two signatures of up to 64 KB each, which is more than the
+// default limit of 100 KB. Has to come before the general parser.
+app.use(
+  ['/api/membership/apply', '/api/membership/signature'],
+  express.json({ limit: '200kb' }),
+);
 app.use(express.json());
 
 // Routes

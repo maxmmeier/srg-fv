@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { Apply } from './features/apply/Apply.tsx';
+import { ConfirmEmail } from './features/apply/ConfirmEmail.tsx';
+import { SignMembership } from './features/apply/SignMembership.tsx';
 import { Page } from './shared/Page.tsx';
 
 import i18n from './i18n.ts';
@@ -10,6 +12,8 @@ import { Members } from './features/members/Members.tsx';
 import { NotFound } from './shared/NotFound.tsx';
 import { Home } from './features/home/Home.tsx';
 import { AuthRequired } from './shared/AuthRequired.tsx';
+import { Privacy } from './features/legal/Privacy.tsx';
+import { Imprint } from './features/legal/Imprint.tsx';
 import { ThemeProvider } from '@mui/material/styles';
 import { theme } from './theme.ts';
 
@@ -21,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
           <Route
             path='/'
             element={
-              <Page header={i18n.t('supportAssociationSrgStuttgart')}>
+              <Page>
                 <Home />
               </Page>
             }
@@ -45,10 +49,26 @@ createRoot(document.getElementById('root')!).render(
             }
           />
           <Route
+            path='bestaetigen'
+            element={
+              <Page header={i18n.t('confirmEmail')}>
+                <ConfirmEmail />
+              </Page>
+            }
+          />
+          <Route
+            path='unterschreiben'
+            element={
+              <Page header={i18n.t('signMembership')}>
+                <SignMembership />
+              </Page>
+            }
+          />
+          <Route
             path='datenschutz'
             element={
               <Page header={i18n.t('privacy')}>
-                <>TODO</>
+                <Privacy />
               </Page>
             }
           />
@@ -56,7 +76,7 @@ createRoot(document.getElementById('root')!).render(
             path='impressum'
             element={
               <Page header={i18n.t('imprint')}>
-                <>TODO</>
+                <Imprint />
               </Page>
             }
           />

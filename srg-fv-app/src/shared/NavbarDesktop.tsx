@@ -32,7 +32,7 @@ export function NavbarDesktop() {
       )}
 
       <Link
-        href='antrag'
+        href='/antrag'
         underline='none'
         variant='h6'
         color='textPrimary'

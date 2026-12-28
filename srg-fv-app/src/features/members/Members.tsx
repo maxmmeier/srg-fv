@@ -41,10 +41,16 @@ export function Members() {
 
   // Search once the user pauses instead of on every keystroke
   useEffect(() => {
-    const timeout = setTimeout(() => setSearch(searchInput), searchDelayInMs);
+    if (searchInput === search) return;
+
+    const timeout = setTimeout(() => {
+      setSearch(searchInput);
+      // The old page number means nothing in the new results
+      setCurrentPage(1);
+    }, searchDelayInMs);
 
     return () => clearTimeout(timeout);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   useEffect(() => {
     let isOutdated = false;

@@ -27,13 +27,13 @@ export function Footer() {
             {t('source')}
           </Link>
           <Link
-            href='datenschutz'
+            href='/datenschutz'
             underline='hover'
             color='textSecondary'
             sx={{ marginRight: 1 }}>
             {t('privacy')}
           </Link>
-          <Link href='impressum' underline='hover' color='textSecondary'>
+          <Link href='/impressum' underline='hover' color='textSecondary'>
             {t('imprint')}
           </Link>
         </Box>

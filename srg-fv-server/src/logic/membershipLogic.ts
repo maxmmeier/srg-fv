@@ -9,6 +9,12 @@ import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipO
 import { ShortMembershipList } from '@srg-fv/srg-fv-contract/shortMembershipList';
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 
+// The signatures stay as they were given in the application
+export type UpdateMembershipOptions = Omit<
+  ApplyMembershipOptions,
+  'memberSignature' | 'sepaSignature'
+>;
+
 const itemsPerPage = 15;
 
 // Applications without a confirmed email address are not members yet
@@ -149,6 +155,56 @@ export async function getPdf(membership: Membership): Promise<MembershipPdf> {
     member: decodeSignature(membership.memberSignature),
     sepa: decodeSignature(membership.sepaSignature),
   });
+}
+
+// Returns false if there is no such member
+export async function updateMembership(
+  id: number,
+  options: UpdateMembershipOptions,
+): Promise<boolean> {
+  const sql = `
+    UPDATE membership
+    SET lastName = ?,
+      firstName = ?,
+      email = ?,
+      dateOfBirth = ?,
+      street = ?,
+      zip = ?,
+      city = ?,
+      isMemberNotAccountHolder = ?,
+      lastNameSepa = ?,
+      firstNameSepa = ?,
+      streetSepa = ?,
+      zipSepa = ?,
+      citySepa = ?,
+      bank = ?,
+      bic = ?,
+      iban = ?,
+      mandate = ?
+    WHERE id = ? AND ${isConfirmed}`;
+
+  const [result] = await getConnection().execute<ResultSetHeader>(sql, [
+    options.lastName,
+    options.firstName,
+    options.email,
+    options.dateOfBirth,
+    options.street,
+    options.zip,
+    options.city,
+    options.isMemberNotAccountHolder,
+    options.lastNameSepa ?? null,
+    options.firstNameSepa ?? null,
+    options.streetSepa ?? null,
+    options.zipSepa ?? null,
+    options.citySepa ?? null,
+    options.bank,
+    encrypt(options.bic),
+    encrypt(options.iban),
+    options.mandate,
+    id,
+  ]);
+
+  return result.affectedRows > 0;
 }
 
 export async function deleteMembership(id: number) {

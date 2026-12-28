@@ -35,45 +35,60 @@ const accountHolderFields = [
   'citySepa',
 ] as const;
 
+const membershipFields = {
+  lastName: requiredText,
+  firstName: requiredText,
+  email: z.email().max(50),
+  dateOfBirth: dateOfBirthSchema,
+  street: requiredText,
+  zip: z.string().regex(/^\d{5}$/),
+  city: requiredText,
+  isMemberNotAccountHolder: z.boolean(),
+  lastNameSepa: optionalText,
+  firstNameSepa: optionalText,
+  streetSepa: optionalText,
+  zipSepa: optionalText,
+  citySepa: optionalText,
+  bank: requiredText,
+  bic: requiredText,
+  iban: z
+    .string()
+    .max(50)
+    .refine((value) => isValidIban(value), { error: 'not a valid IBAN' })
+    .transform(formatIban),
+  mandate: requiredText,
+};
+
+type AccountHolder = { isMemberNotAccountHolder: boolean } & {
+  [field in (typeof accountHolderFields)[number]]?: string | null;
+};
+
+function checkAccountHolder(data: AccountHolder, context: z.RefinementCtx) {
+  if (!data.isMemberNotAccountHolder) return;
+
+  for (const field of accountHolderFields) {
+    if (!data[field]) {
+      context.addIssue({
+        code: 'custom',
+        path: [field],
+        message: 'required for a different account holder',
+      });
+    }
+  }
+}
+
 export const applyMembershipOptionsSchema = z
   .object({
-    lastName: requiredText,
-    firstName: requiredText,
-    email: z.email().max(50),
-    dateOfBirth: dateOfBirthSchema,
-    street: requiredText,
-    zip: z.string().regex(/^\d{5}$/),
-    city: requiredText,
+    ...membershipFields,
     memberSignature: signatureSchema,
-    isMemberNotAccountHolder: z.boolean(),
-    lastNameSepa: optionalText,
-    firstNameSepa: optionalText,
-    streetSepa: optionalText,
-    zipSepa: optionalText,
-    citySepa: optionalText,
-    bank: requiredText,
-    bic: requiredText,
-    iban: z
-      .string()
-      .max(50)
-      .refine((value) => isValidIban(value), { error: 'not a valid IBAN' })
-      .transform(formatIban),
-    mandate: requiredText,
     sepaSignature: signatureSchema,
   })
-  .superRefine((data, context) => {
-    if (!data.isMemberNotAccountHolder) return;
+  .superRefine(checkAccountHolder);
 
-    for (const field of accountHolderFields) {
-      if (!data[field]) {
-        context.addIssue({
-          code: 'custom',
-          path: [field],
-          message: 'required for a different account holder',
-        });
-      }
-    }
-  });
+// The signatures cannot be edited
+export const updateMembershipOptionsSchema = z
+  .object(membershipFields)
+  .superRefine(checkAccountHolder);
 
 export const confirmMembershipOptionsSchema = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),

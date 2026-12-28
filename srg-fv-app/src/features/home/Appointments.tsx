@@ -9,6 +9,7 @@ import { AppointmentList } from './AppointmentList';
 import { SectionHeading } from './SectionHeading';
 import { AddButton } from '../../shared/AddButton';
 import useKeycloak from '../../shared/useKeycloak';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -18,17 +19,25 @@ export function Appointments() {
   const { authRequest, errorMessage } = useAuthRequest();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const [deleteAppointmentId, setDeleteAppointmentId] = useState<number | null>(
     null,
   );
 
-  const readAppointments = () => {
-    axios.get(import.meta.env.VITE_BACKEND_URL + 'appointment').then((res) => {
+  const readAppointments = async () => {
+    try {
+      const res = await axios.get(
+        import.meta.env.VITE_BACKEND_URL + 'appointment',
+      );
       setAppointments(res.data as Appointment[]);
       setIsLoaded(true);
-    });
+      setHasFailed(false);
+    } catch (error) {
+      console.error('Loading the appointments failed:', error);
+      setHasFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -55,7 +64,13 @@ export function Appointments() {
         }}
       />
 
-      {isLoaded && appointments.length === 0 && (
+      {hasFailed && (
+        <Alert severity='error' sx={{ marginTop: 2 }}>
+          {t('appointmentsFailed')}
+        </Alert>
+      )}
+
+      {isLoaded && !hasFailed && appointments.length === 0 && (
         <Typography color='textSecondary' sx={{ marginTop: 2 }}>
           {t('noAppointments')}
         </Typography>

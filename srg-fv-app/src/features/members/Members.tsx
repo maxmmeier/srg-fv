@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { DownloadPdfButton } from './DownloadPdfButton';
+import { EditMemberButton } from './EditMemberButton';
+import { EditMemberModal } from './EditMemberModal';
+import { MembershipData } from '../apply/membershipSchema';
 import { DeleteButton } from '../../shared/DeleteButton';
 import { Pagination } from '../../shared/Pagination';
 import SearchIcon from '@mui/icons-material/Search';
@@ -29,6 +32,12 @@ export function Members() {
   const [reloadCount, setReloadCount] = useState(0);
   const [show, setShow] = useState(false);
   const [deleteMemberId, setDeleteMemberId] = useState<number | null>(null);
+  const [editMember, setEditMember] = useState<{
+    id: number;
+    data: MembershipData;
+  } | null>(null);
+
+  const [isLoadingMember, setIsLoadingMember] = useState(false);
 
   // Search once the user pauses instead of on every keystroke
   useEffect(() => {
@@ -62,6 +71,14 @@ export function Members() {
       isOutdated = true;
     };
   }, [currentPage, search, reloadCount]);
+
+  async function openEditModal(id: number) {
+    setIsLoadingMember(true);
+    const res = await authRequest({ url: `membership/${id}` });
+    setIsLoadingMember(false);
+
+    if (res) setEditMember({ id, data: res.data as MembershipData });
+  }
 
   return (
     <>
@@ -101,6 +118,13 @@ export function Members() {
                     id={member.id}
                     authRequest={authRequest}></DownloadPdfButton>
 
+                  <EditMemberButton
+                    // Only one member at a time can be loaded for editing
+                    disabled={isLoadingMember}
+                    handleClick={() =>
+                      openEditModal(member.id)
+                    }></EditMemberButton>
+
                   <DeleteButton
                     id={member.id}
                     setDeleteId={setDeleteMemberId}
@@ -139,6 +163,25 @@ export function Members() {
             if (res) setReloadCount((count) => count + 1);
           });
         }}></ConfirmationModal>
+
+      {editMember && (
+        <EditMemberModal
+          key={editMember.id}
+          member={editMember.data}
+          handleClose={() => setEditMember(null)}
+          handleConfirm={async (data) => {
+            const res = await authRequest({
+              method: 'put',
+              url: `membership/${editMember.id}`,
+              data,
+            });
+            if (!res) return;
+
+            setEditMember(null);
+            // A new name can move the member to another position
+            setReloadCount((count) => count + 1);
+          }}></EditMemberModal>
+      )}
 
       {errorMessage}
     </>

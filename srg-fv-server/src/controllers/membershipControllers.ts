@@ -7,7 +7,9 @@ import {
   getMemberships as internalGetMemberships,
   getMembership as internalGetMembership,
   getPdf as internalGetPdf,
+  updateMembership as internalUpdateMembership,
   deleteMembership as internalDeleteMembership,
+  UpdateMembershipOptions,
 } from '../logic/membershipLogic';
 import {
   confirmMembership as internalConfirmMembership,
@@ -63,6 +65,58 @@ export async function getMemberships(
     var members = await internalGetMemberships(page, search);
 
     res.status(200).json(members);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMembership(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const membership = await internalGetMembership(parseInt(req.params.id));
+
+    const result: UpdateMembershipOptions = {
+      lastName: membership.lastName,
+      firstName: membership.firstName,
+      email: membership.email,
+      dateOfBirth: new Date(membership.dateOfBirth).toISOString().slice(0, 10),
+      street: membership.street,
+      zip: membership.zip,
+      city: membership.city,
+      isMemberNotAccountHolder: Boolean(membership.isMemberNotAccountHolder),
+      lastNameSepa: membership.lastNameSepa,
+      firstNameSepa: membership.firstNameSepa,
+      streetSepa: membership.streetSepa,
+      zipSepa: membership.zipSepa,
+      citySepa: membership.citySepa,
+      bank: membership.bank,
+      bic: membership.bic,
+      iban: membership.iban,
+      mandate: membership.mandate,
+    };
+
+    // Keeps the bank details out of the browser cache
+    res.set('Cache-Control', 'no-store').status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateMembership(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const isUpdated = await internalUpdateMembership(
+      parseInt(req.params.id),
+      req.body as UpdateMembershipOptions,
+    );
+
+    res.status(isUpdated ? 204 : 404).json();
   } catch (error) {
     next(error);
   }

@@ -90,8 +90,15 @@ export const membershipDataSchema = z
   .object(membershipFields)
   .superRefine(checkAccountHolder);
 
-export const confirmMembershipOptionsSchema = z.object({
-  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+// For links that were sent by email
+export const tokenOptionsSchema = z.object({ token: tokenSchema });
+
+export const signMembershipOptionsSchema = z.object({
+  token: tokenSchema,
+  memberSignature: signatureSchema,
+  sepaSignature: signatureSchema,
 });
 
 export const getMembershipPdfOptionsSchema = z.object({

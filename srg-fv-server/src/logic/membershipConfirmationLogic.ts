@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from 'crypto';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { createToken, hashToken } from '../helper/token';
 import { getConnection, withTransaction } from './logicBase';
 
 const maxPendingPerEmail = 3;
@@ -7,11 +7,6 @@ const maxPendingPerEmail = 3;
 export interface PendingConfirmation extends RowDataPacket {
   id: number;
   email: string;
-}
-
-// Only the hash is stored, so the database alone cannot confirm anything
-function hashToken(token: string) {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 export async function getUnsentConfirmations(
@@ -39,7 +34,7 @@ export async function getUnsentConfirmations(
 }
 
 export async function createConfirmationToken(id: number): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
+  const token = createToken();
 
   await getConnection().execute(
     'UPDATE membership_confirmation SET tokenHash = ? WHERE id = ?',

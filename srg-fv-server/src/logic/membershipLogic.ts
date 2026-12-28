@@ -19,7 +19,7 @@ export type MembershipData = Omit<
 const itemsPerPage = 15;
 
 // Applications without a confirmed email address are not members yet
-const isConfirmed = `
+export const isConfirmed = `
   NOT EXISTS (
     SELECT 1
     FROM membership_confirmation c
@@ -113,7 +113,16 @@ export async function getMemberships(
   const connection = getConnection();
 
   const sql = `
-    SELECT id, lastName, firstName
+    SELECT id, lastName, firstName,
+      CASE
+        WHEN memberSignature <> '' THEN 'signed'
+        WHEN EXISTS (
+          SELECT 1
+          FROM membership_signature_request r
+          WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
+        ) THEN 'requested'
+        ELSE 'missing'
+      END AS signatureStatus
     FROM membership
     WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
     ORDER BY lastName, firstName, id
@@ -171,7 +180,30 @@ export async function getMembership(id: number): Promise<Membership> {
   };
 }
 
-// Members added by an admin have no signatures
+// Leaves out the signatures
+export function toMembershipData(membership: Membership): MembershipData {
+  return {
+    lastName: membership.lastName,
+    firstName: membership.firstName,
+    email: membership.email,
+    dateOfBirth: new Date(membership.dateOfBirth).toISOString().slice(0, 10),
+    street: membership.street,
+    zip: membership.zip,
+    city: membership.city,
+    isMemberNotAccountHolder: Boolean(membership.isMemberNotAccountHolder),
+    lastNameSepa: membership.lastNameSepa,
+    firstNameSepa: membership.firstNameSepa,
+    streetSepa: membership.streetSepa,
+    zipSepa: membership.zipSepa,
+    citySepa: membership.citySepa,
+    bank: membership.bank,
+    bic: membership.bic,
+    iban: membership.iban,
+    mandate: membership.mandate,
+  };
+}
+
+// Members added by an admin have no signatures until they sign online
 function decodeOptionalSignature(value: string): Buffer | undefined {
   return value === '' ? undefined : decodeSignature(value);
 }
@@ -183,7 +215,8 @@ export async function getPdf(membership: Membership): Promise<MembershipPdf> {
   });
 }
 
-// Returns false if there is no such member
+// Returns false if there is no such member. An open signature link becomes
+// invalid, so that nobody signs data that has changed in the meantime.
 export async function updateMembership(
   id: number,
   options: MembershipData,
@@ -209,7 +242,7 @@ export async function updateMembership(
       mandate = ?
     WHERE id = ? AND ${isConfirmed}`;
 
-  const [result] = await getConnection().execute<ResultSetHeader>(sql, [
+  const values = [
     options.lastName,
     options.firstName,
     options.email,
@@ -228,13 +261,30 @@ export async function updateMembership(
     encrypt(options.iban),
     options.mandate,
     id,
-  ]);
+  ];
 
-  return result.affectedRows > 0;
+  return withTransaction(async (transaction) => {
+    const [result] = await transaction.execute<ResultSetHeader>(sql, values);
+    await transaction.execute(
+      'DELETE FROM membership_signature_request WHERE id = ?',
+      [id],
+    );
+
+    return result.affectedRows > 0;
+  });
 }
 
 export async function deleteMembership(id: number) {
   await withTransaction(async (transaction) => {
+    await transaction.execute(
+      'SELECT id FROM membership WHERE id = ? FOR UPDATE',
+      [id],
+    );
+    // Explicitly, so this works with and without ON DELETE CASCADE
+    await transaction.execute(
+      'DELETE FROM membership_signature_request WHERE id = ?',
+      [id],
+    );
     await transaction.execute('DELETE FROM membership_email WHERE id = ?', [
       id,
     ]);

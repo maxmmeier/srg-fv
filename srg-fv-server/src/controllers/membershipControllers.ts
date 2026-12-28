@@ -11,11 +11,17 @@ import {
   updateMembership as internalUpdateMembership,
   deleteMembership as internalDeleteMembership,
   MembershipData,
+  toMembershipData,
 } from '../logic/membershipLogic';
 import {
   confirmMembership as internalConfirmMembership,
   hasTooManyPendingApplications,
 } from '../logic/membershipConfirmationLogic';
+import {
+  getMembershipToSign as internalGetMembershipToSign,
+  requestSignature as internalRequestSignature,
+  signMembership as internalSignMembership,
+} from '../logic/membershipSignatureLogic';
 
 dotenv.config();
 
@@ -79,28 +85,11 @@ export async function getMembership(
   try {
     const membership = await internalGetMembership(parseInt(req.params.id));
 
-    const result: MembershipData = {
-      lastName: membership.lastName,
-      firstName: membership.firstName,
-      email: membership.email,
-      dateOfBirth: new Date(membership.dateOfBirth).toISOString().slice(0, 10),
-      street: membership.street,
-      zip: membership.zip,
-      city: membership.city,
-      isMemberNotAccountHolder: Boolean(membership.isMemberNotAccountHolder),
-      lastNameSepa: membership.lastNameSepa,
-      firstNameSepa: membership.firstNameSepa,
-      streetSepa: membership.streetSepa,
-      zipSepa: membership.zipSepa,
-      citySepa: membership.citySepa,
-      bank: membership.bank,
-      bic: membership.bic,
-      iban: membership.iban,
-      mandate: membership.mandate,
-    };
-
     // Keeps the bank details out of the browser cache
-    res.set('Cache-Control', 'no-store').status(200).json(result);
+    res
+      .set('Cache-Control', 'no-store')
+      .status(200)
+      .json(toMembershipData(membership));
   } catch (error) {
     next(error);
   }
@@ -161,6 +150,48 @@ export async function deleteMembership(
     await internalDeleteMembership(id);
 
     res.status(204).json();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function requestSignature(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const isRequested = await internalRequestSignature(parseInt(req.params.id));
+
+    res.status(isRequested ? 204 : 409).json();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMembershipToSign(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const membership = await internalGetMembershipToSign(req.body.token);
+
+    res.status(membership ? 200 : 404).json(membership);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function signMembership(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const isSigned = await internalSignMembership(req.body);
+
+    res.status(isSigned ? 204 : 404).json();
   } catch (error) {
     next(error);
   }

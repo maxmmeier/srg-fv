@@ -80,6 +80,24 @@ i18n.use(initReactI18next).init({
         edit: 'Bearbeiten',
         save: 'Speichern',
         close: 'Schließen',
+        send: 'Senden',
+        requestSignature: 'Unterschrift anfordern',
+        signatureRequested: 'Unterschrift angefordert',
+        requestSignatureTitle: 'Unterschrift anfordern',
+        requestSignatureMessage: `'{{name}}' erhält eine E-Mail mit einem Link, um die Daten zu prüfen und zu unterschreiben. Der Link ist 7 Tage gültig. Erst danach kann die E-Mail erneut gesendet werden, oder wenn die Daten vorher bearbeitet werden.`,
+        signMembership: 'Beitrittserklärung unterschreiben',
+        signMembershipIntro:
+          'Bitte prüfe Deine Daten. Wenn etwas nicht stimmt, unterschreibe bitte nicht und melde Dich bei {{email}}.',
+        signMembershipSubmit: 'Daten bestätigen und unterschreiben',
+        signMembershipSuccess:
+          'Vielen Dank! Du erhältst in Kürze eine E-Mail mit Deiner unterschriebenen Beitrittserklärung.',
+        signMembershipInvalid:
+          'Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet. Bei Fragen melde Dich bitte bei {{email}}.',
+        signMembershipLoadFailed:
+          'Deine Daten konnten nicht geladen werden. Bitte versuche es später erneut.',
+        signMembershipFailed:
+          'Deine Unterschrift konnte nicht gespeichert werden. Bitte versuche es später erneut.',
+        accountHolder: 'Kontoinhaber/in',
         addMember: 'Mitglied hinzufügen',
         editMemberTitle: `Mitglied '{{name}}' bearbeiten`,
         deleteMemberTitle: `Mitglied '{{name}}' entfernen`,

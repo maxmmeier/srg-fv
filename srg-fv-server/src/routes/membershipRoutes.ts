@@ -8,15 +8,19 @@ import {
   getPdf,
   updateMembership,
   deleteMembership,
+  requestSignature,
+  getMembershipToSign,
+  signMembership,
 } from '../controllers/membershipControllers';
 import { getKeycloak } from './routeBase';
 import { applyRateLimit } from '../middlewares/applyRateLimit';
 import { validateData } from '../middlewares/validationMiddleware';
 import {
   applyMembershipOptionsSchema,
-  confirmMembershipOptionsSchema,
+  tokenOptionsSchema,
   getMembershipPdfOptionsSchema,
   membershipDataSchema,
+  signMembershipOptionsSchema,
 } from '../schemas/membershipSchemas';
 
 const router = Router();
@@ -29,10 +33,19 @@ router.post(
   applyMembership,
 );
 
+router.post('/confirm', validateData(tokenOptionsSchema), confirmMembership);
+
+// The token from the email replaces the login for these two
 router.post(
-  '/confirm',
-  validateData(confirmMembershipOptionsSchema),
-  confirmMembership,
+  '/signature/view',
+  validateData(tokenOptionsSchema),
+  getMembershipToSign,
+);
+
+router.post(
+  '/signature',
+  validateData(signMembershipOptionsSchema),
+  signMembership,
 );
 
 router.get('/', keycloak.protect(), getMemberships);
@@ -59,6 +72,8 @@ router.put(
   validateData(membershipDataSchema),
   updateMembership,
 );
+
+router.post('/:id/signature-request', keycloak.protect(), requestSignature);
 
 router.delete('/:id', keycloak.protect(), deleteMembership);
 

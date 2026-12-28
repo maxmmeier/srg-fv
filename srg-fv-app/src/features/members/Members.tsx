@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ShortMembership } from '@srg-fv/srg-fv-contract/shortMembership';
 import { useTranslation } from 'react-i18next';
 import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { DownloadPdfButton } from './DownloadPdfButton';
 import { EditMemberButton } from './EditMemberButton';
 import { MemberModal } from './MemberModal';
+import { RequestSignatureButton } from './RequestSignatureButton';
+import { Member } from './types';
 import { MembershipData } from '../apply/membershipSchema';
 import { AddButton } from '../../shared/AddButton';
 import { DeleteButton } from '../../shared/DeleteButton';
@@ -26,7 +27,7 @@ const searchDelayInMs = 300;
 export function Members() {
   const { t } = useTranslation();
   const { authRequest, errorMessage } = useAuthRequest();
-  const [members, setMembers] = useState<ShortMembership[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -39,6 +40,7 @@ export function Members() {
     data: MembershipData;
   } | null>(null);
 
+  const [signatureMember, setSignatureMember] = useState<Member | null>(null);
   const [openAdd, setOpenAdd] = useState(false);
   const [isLoadingMember, setIsLoadingMember] = useState(false);
 
@@ -67,7 +69,7 @@ export function Members() {
     }).then((res) => {
       if (!res || isOutdated) return;
 
-      setMembers(res.data.memberships as ShortMembership[]);
+      setMembers(res.data.memberships as Member[]);
       setMaxPage(res.data.maxPage);
       setCurrentPage(
         res.data.currentPage > res.data.maxPage
@@ -126,7 +128,14 @@ export function Members() {
               <TableRow key={member.id}>
                 <TableCell>{member.firstName}</TableCell>
                 <TableCell>{member.lastName}</TableCell>
-                <TableCell sx={{ textAlign: 'end' }}>
+                <TableCell
+                  sx={{ textAlign: 'end', whiteSpace: { md: 'nowrap' } }}>
+                  <RequestSignatureButton
+                    status={member.signatureStatus}
+                    handleClick={() =>
+                      setSignatureMember(member)
+                    }></RequestSignatureButton>
+
                   <DownloadPdfButton
                     id={member.id}
                     authRequest={authRequest}></DownloadPdfButton>
@@ -176,6 +185,25 @@ export function Members() {
             if (res) setReloadCount((count) => count + 1);
           });
         }}></ConfirmationModal>
+
+      {signatureMember && (
+        <ConfirmationModal
+          open
+          title={t('requestSignatureTitle')}
+          message={t('requestSignatureMessage', {
+            name: `${signatureMember.lastName}, ${signatureMember.firstName}`,
+          })}
+          buttonText={t('send')}
+          handleClose={() => setSignatureMember(null)}
+          handleConfirm={async () => {
+            setSignatureMember(null);
+            const res = await authRequest({
+              method: 'post',
+              url: `membership/${signatureMember.id}/signature-request`,
+            });
+            if (res) setReloadCount((count) => count + 1);
+          }}></ConfirmationModal>
+      )}
 
       {openAdd && (
         <MemberModal

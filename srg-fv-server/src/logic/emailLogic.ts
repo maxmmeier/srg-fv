@@ -91,3 +91,24 @@ export async function sendConfirmationEmail(email: string, token: string) {
     { title: 'Bitte bestätige Deine E-Mail-Adresse', link: link.toString() },
   );
 }
+
+// For members who were added by an admin and have not signed yet
+export async function sendSignatureEmail(
+  email: string,
+  firstName: string,
+  token: string,
+) {
+  const link = new URL('/unterschreiben', process.env.CORS_URL);
+  link.searchParams.set('token', token);
+
+  await sendTemplate(
+    email,
+    'Bitte unterschreibe Deine Beitrittserklärung',
+    'signatureEmailTemplate.html',
+    {
+      title: 'Bitte unterschreibe Deine Beitrittserklärung',
+      Recipient: firstName,
+      link: link.toString(),
+    },
+  );
+}

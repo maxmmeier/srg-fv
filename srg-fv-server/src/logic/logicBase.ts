@@ -7,6 +7,7 @@ let pool: Pool | undefined;
 export function getConnection(): Pool {
   if (!pool) {
     const access: PoolOptions = {
+      host: process.env.DATABASE_HOST || 'localhost',
       user: process.env.DATABASE_USER,
       password: process.env.DATABASE_PASSWORD,
       database: process.env.DATABASE_SCHEMA,

@@ -1,0 +1,25 @@
+{
+  "realm": "srg-fv",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "srg-fv",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "https://${APP_DOMAIN}",
+      "redirectUris": ["https://${APP_DOMAIN}/*"],
+      "webOrigins": ["https://${APP_DOMAIN}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://${APP_DOMAIN}/*"
+      }
+    }
+  ]
+}

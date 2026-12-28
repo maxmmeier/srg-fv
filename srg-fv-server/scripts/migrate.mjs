@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 // Same files and order as in src/config/env.ts
 dotenv.config({ path: ['.env.local', '.env'], quiet: true });
 
+const host = process.env.DATABASE_HOST || 'localhost';
 const user = encodeURIComponent(process.env.DATABASE_USER ?? '');
 const password = encodeURIComponent(process.env.DATABASE_PASSWORD ?? '');
 const schema = encodeURIComponent(process.env.DATABASE_SCHEMA ?? '');
@@ -21,8 +22,8 @@ const { status, error } = spawnSync(
     stdio: 'inherit',
     env: {
       ...process.env,
-      // Same address as the default of mysql2 in the server
-      DATABASE_URL: `mysql://${user}:${password}@localhost:3306/${schema}`,
+      // Same address as in src/logic/logicBase.ts
+      DATABASE_URL: `mysql://${user}:${password}@${host}:3306/${schema}`,
     },
   },
 );

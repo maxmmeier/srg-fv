@@ -1,0 +1,139 @@
+# Production: website, API, login and database on one machine.
+# Settings come from .env, see .env.example and the README.
+name: srg-fv
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  # Serves the website and forwards to the API and Keycloak. The only service
+  # that can be reached from outside. Gets HTTPS certificates by itself.
+  web:
+    <<: *defaults
+    build:
+      context: srg-fv-app
+      args:
+        VITE_BACKEND_URL: https://${APP_DOMAIN:?}/api/
+        VITE_KEYCLOAK_URL: https://${AUTH_DOMAIN:?}/
+        VITE_KEYCLOAK_REALM: srg-fv
+        VITE_KEYCLOAK_CLIENT: srg-fv
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        # The API has to use Keycloak's public address because it is part of
+        # every login token. This keeps those requests on this machine.
+        aliases:
+          - ${AUTH_DOMAIN:?}
+    mem_limit: 256m
+
+  # Must not be scaled: the email job and the rate limit live in its memory
+  server:
+    <<: *defaults
+    build: srg-fv-server
+    init: true
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      CORS_URL: https://${APP_DOMAIN:?}
+      TRUST_PROXY_HOPS: 1
+      DATABASE_HOST: mysql
+      DATABASE_USER: srg-fv
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?}
+      DATABASE_SCHEMA: fv
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?}
+      KEYCLOAK_URL: https://${AUTH_DOMAIN:?}/
+      KEYCLOAK_REALM: srg-fv
+      KEYCLOAK_CLIENT: srg-fv
+      EMAIL_HOST: ${EMAIL_HOST:?}
+      EMAIL_PORT: ${EMAIL_PORT:?}
+      EMAIL_USER: ${EMAIL_USER:?}
+      EMAIL_PASS: ${EMAIL_PASS:?}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    mem_limit: 512m
+
+  keycloak:
+    <<: *defaults
+    image: quay.io/keycloak/keycloak:26.8
+    # Creates the realm on the first start and leaves an existing one alone
+    command: start --import-realm
+    environment:
+      KC_DB: mysql
+      KC_DB_URL_HOST: mysql
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DATABASE_PASSWORD:?}
+      KC_HOSTNAME: https://${AUTH_DOMAIN:?}
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      # Only one instance, so nothing to share with others
+      KC_CACHE: local
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx640m
+      # Used in realm.json
+      APP_DOMAIN: ${APP_DOMAIN:?}
+    volumes:
+      - ./deploy/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+    mem_limit: 1280m
+
+  mysql:
+    <<: *defaults
+    image: mysql:8.4
+    # Saves memory and disk space that such a small database does not need
+    command: --performance-schema=OFF --skip-log-bin
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+      MYSQL_DATABASE: fv
+      MYSQL_USER: srg-fv
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD:?}
+      KEYCLOAK_DATABASE_PASSWORD: ${KEYCLOAK_DATABASE_PASSWORD:?}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Only runs when the database is created
+      - ./deploy/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server during the first start has no TCP
+      test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u srg-fv -e "SELECT 1" fv']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+    mem_limit: 768m
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:

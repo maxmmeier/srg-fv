@@ -4,7 +4,10 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
+    "migrate": "node scripts/migrate.mjs",
+    "prestart": "npm run migrate",
     "start": "node out/server.js",
+    "predev": "npm run migrate",
     "dev": "nodemon --watch 'src/**/*.ts' --exec npx ts-node src/server.ts",
     "lint": "eslint 'src/**/*.ts'"
   },
@@ -23,6 +26,7 @@
   "dependencies": {
     "@srg-fv/srg-fv-contract": "^0.0.2",
     "cors": "^2.8.5",
+    "dbmate": "^2.39.0",
     "dotenv": "^16.6.1",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",

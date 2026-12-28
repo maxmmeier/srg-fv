@@ -7,6 +7,7 @@ import DialogActions from '@mui/material/DialogActions';
 import Stack from '@mui/material/Stack';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TFunction } from 'i18next';
 import * as z from 'zod';
 import { Button } from '../../shared/buttons/Button';
 import { FormTexField } from '../../shared/FormTextField';
@@ -18,14 +19,28 @@ type Props = Readonly<{
   handleConfirm: (body: AddAppointmentOptions) => Promise<boolean>;
 }>;
 
-type AddAppointmentInput = z.infer<typeof AddAppointmentSchema>;
+type AddAppointmentInput = z.infer<
+  ReturnType<typeof createAddAppointmentSchema>
+>;
 
-const AddAppointmentSchema = z.object({
-  date: z.string().min(1),
-  time: z.string().min(1),
-  appointmentName: z.string().min(1),
-  location: z.string().min(1),
-});
+// Same limit as on the server
+const maxLength = 50;
+
+function createAddAppointmentSchema(t: TFunction) {
+  const requiredText = (feedback: string) =>
+    z
+      .string()
+      .trim()
+      .min(1, t(feedback))
+      .max(maxLength, t('maxLengthFeedback', { max: maxLength }));
+
+  return z.object({
+    date: z.string().min(1, t('dateFeedback')),
+    time: z.string().min(1, t('timeFeedback')),
+    appointmentName: requiredText('appointmentNameFeedback'),
+    location: requiredText('locationFeedback'),
+  });
+}
 
 const defaultValues: AddAppointmentInput = {
   date: '',
@@ -44,7 +59,7 @@ export function AddAppointmentModal({
   const { register, control, handleSubmit, reset, formState } =
     useForm<AddAppointmentInput>({
       defaultValues: defaultValues,
-      resolver: zodResolver(AddAppointmentSchema),
+      resolver: zodResolver(createAddAppointmentSchema(t)),
     });
 
   const onSubmit = async (data: AddAppointmentInput) => {

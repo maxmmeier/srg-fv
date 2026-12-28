@@ -126,6 +126,7 @@ i18n.use(initReactI18next).init({
         appointmentNameFeedback: 'Bitte Termin eintragen!',
         locationFeedback: 'Bitte Ort eintragen!',
         dateFeedback: 'Bitte Datum eintragen!',
+        timeFeedback: 'Bitte Uhrzeit eintragen!',
         thankYou:
           'Fast geschafft! Wir haben Dir eine E-Mail geschickt. Bitte bestätige darin Deine E-Mail-Adresse innerhalb von 7 Tagen, damit wir Deinen Antrag bearbeiten können.',
         applyFailed:

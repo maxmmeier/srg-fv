@@ -4,11 +4,27 @@ install all npm packages via
 
 > `npm i`
 
-run app via 
+run app via
 
 > `npm run dev`
 
 # srg-fv-server
+
+install all npm packages via
+
+> `npm i`
+
+run the server for development via
+
+> `npm run dev`
+
+run the server in production via
+
+> `npm run build`
+
+> `npm start`
+
+`npm start` runs the compiled files in `out`, so build again after every change.
 
 ## Database migrations
 

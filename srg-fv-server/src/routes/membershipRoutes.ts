@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   applyMembership,
   confirmMembership,
+  createMembership,
   getMembership,
   getMemberships,
   getPdf,
@@ -15,7 +16,7 @@ import {
   applyMembershipOptionsSchema,
   confirmMembershipOptionsSchema,
   getMembershipPdfOptionsSchema,
-  updateMembershipOptionsSchema,
+  membershipDataSchema,
 } from '../schemas/membershipSchemas';
 
 const router = Router();
@@ -37,6 +38,13 @@ router.post(
 router.get('/', keycloak.protect(), getMemberships);
 
 router.post(
+  '/',
+  keycloak.protect(),
+  validateData(membershipDataSchema),
+  createMembership,
+);
+
+router.post(
   '/pdf',
   keycloak.protect(),
   validateData(getMembershipPdfOptionsSchema),
@@ -48,7 +56,7 @@ router.get('/:id', keycloak.protect(), getMembership);
 router.put(
   '/:id',
   keycloak.protect(),
-  validateData(updateMembershipOptionsSchema),
+  validateData(membershipDataSchema),
   updateMembership,
 );
 

@@ -80,6 +80,7 @@ i18n.use(initReactI18next).init({
         edit: 'Bearbeiten',
         save: 'Speichern',
         close: 'Schließen',
+        addMember: 'Mitglied hinzufügen',
         editMemberTitle: `Mitglied '{{name}}' bearbeiten`,
         deleteMemberTitle: `Mitglied '{{name}}' entfernen`,
         deleteMemberMessage: `Sind Sie sicher, dass sie das Mitgleid '{{name}}' entfernen wollen? Diese Aktion kann nicht rückgängig gemacht werden.`,

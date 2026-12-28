@@ -5,11 +5,13 @@ import { useAuthRequest } from '../../shared/useAuthRequest';
 import { ConfirmationModal } from '../../shared/ConfirmationModal';
 import { DownloadPdfButton } from './DownloadPdfButton';
 import { EditMemberButton } from './EditMemberButton';
-import { EditMemberModal } from './EditMemberModal';
+import { MemberModal } from './MemberModal';
 import { MembershipData } from '../apply/membershipSchema';
+import { AddButton } from '../../shared/AddButton';
 import { DeleteButton } from '../../shared/DeleteButton';
 import { Pagination } from '../../shared/Pagination';
 import SearchIcon from '@mui/icons-material/Search';
+import Box from '@mui/material/Box';
 import TableContainer from '@mui/material/TableContainer';
 import Table from '@mui/material/Table';
 import TableHead from '@mui/material/TableHead';
@@ -37,6 +39,7 @@ export function Members() {
     data: MembershipData;
   } | null>(null);
 
+  const [openAdd, setOpenAdd] = useState(false);
   const [isLoadingMember, setIsLoadingMember] = useState(false);
 
   // Search once the user pauses instead of on every keystroke
@@ -88,6 +91,10 @@ export function Members() {
 
   return (
     <>
+      <Box sx={{ textAlign: 'end', marginBottom: 2 }}>
+        <AddButton setShow={setOpenAdd} />
+      </Box>
+
       <TableContainer sx={{ marginBottom: 2 }}>
         <Table size='small'>
           <TableHead>
@@ -170,9 +177,29 @@ export function Members() {
           });
         }}></ConfirmationModal>
 
+      {openAdd && (
+        <MemberModal
+          title={t('addMember')}
+          handleClose={() => setOpenAdd(false)}
+          handleConfirm={async (data) => {
+            const res = await authRequest({
+              method: 'post',
+              url: 'membership',
+              data,
+            });
+            if (!res) return;
+
+            setOpenAdd(false);
+            setReloadCount((count) => count + 1);
+          }}></MemberModal>
+      )}
+
       {editMember && (
-        <EditMemberModal
+        <MemberModal
           key={editMember.id}
+          title={t('editMemberTitle', {
+            name: `${editMember.data.lastName}, ${editMember.data.firstName}`,
+          })}
           member={editMember.data}
           handleClose={() => setEditMember(null)}
           handleConfirm={async (data) => {
@@ -186,7 +213,7 @@ export function Members() {
             setEditMember(null);
             // A new name can move the member to another position
             setReloadCount((count) => count + 1);
-          }}></EditMemberModal>
+          }}></MemberModal>
       )}
 
       {errorMessage}

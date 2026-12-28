@@ -18,7 +18,9 @@ import {
 } from '../apply/membershipSchema';
 
 type Props = Readonly<{
-  member: MembershipData;
+  title: string;
+  // Left out for a new member
+  member?: MembershipData;
   handleClose: () => void;
   // Resolves once the request is done, the entries are kept if it failed
   handleConfirm: (member: MembershipData) => Promise<void>;
@@ -26,18 +28,34 @@ type Props = Readonly<{
 
 type TextFieldName = Exclude<keyof MembershipInput, 'isMemberNotAccountHolder'>;
 
-export function EditMemberModal({ member, handleClose, handleConfirm }: Props) {
+export function MemberModal({
+  title,
+  member,
+  handleClose,
+  handleConfirm,
+}: Props) {
   const { t } = useTranslation();
 
   const { register, control, handleSubmit, watch, formState } =
     useForm<MembershipInput>({
       defaultValues: {
-        ...member,
-        lastNameSepa: member.lastNameSepa ?? '',
-        firstNameSepa: member.firstNameSepa ?? '',
-        streetSepa: member.streetSepa ?? '',
-        zipSepa: member.zipSepa ?? '',
-        citySepa: member.citySepa ?? '',
+        lastName: member?.lastName ?? '',
+        firstName: member?.firstName ?? '',
+        email: member?.email ?? '',
+        dateOfBirth: member?.dateOfBirth ?? '',
+        street: member?.street ?? '',
+        zip: member?.zip ?? '',
+        city: member?.city ?? '',
+        isMemberNotAccountHolder: member?.isMemberNotAccountHolder ?? false,
+        lastNameSepa: member?.lastNameSepa ?? '',
+        firstNameSepa: member?.firstNameSepa ?? '',
+        streetSepa: member?.streetSepa ?? '',
+        zipSepa: member?.zipSepa ?? '',
+        citySepa: member?.citySepa ?? '',
+        bank: member?.bank ?? '',
+        bic: member?.bic ?? '',
+        iban: member?.iban ?? '',
+        mandate: member?.mandate ?? '',
       },
       resolver: zodResolver(createMembershipSchema(t)),
     });
@@ -72,11 +90,7 @@ export function EditMemberModal({ member, handleClose, handleConfirm }: Props) {
 
   return (
     <Dialog open onClose={close} fullWidth maxWidth='md'>
-      <DialogTitle>
-        {t('editMemberTitle', {
-          name: `${member.lastName}, ${member.firstName}`,
-        })}
-      </DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <form
         onSubmit={handleSubmit((data) =>
           handleConfirm(toMembershipData(data)),

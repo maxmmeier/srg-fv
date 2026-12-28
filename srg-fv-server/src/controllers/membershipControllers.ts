@@ -4,12 +4,13 @@ import { GetMembershipPdfOptions } from '@srg-fv/srg-fv-contract/getMembershipPd
 import dotenv from 'dotenv';
 import {
   addMembership as internalAddMemebership,
+  createMembership as internalCreateMembership,
   getMemberships as internalGetMemberships,
   getMembership as internalGetMembership,
   getPdf as internalGetPdf,
   updateMembership as internalUpdateMembership,
   deleteMembership as internalDeleteMembership,
-  UpdateMembershipOptions,
+  MembershipData,
 } from '../logic/membershipLogic';
 import {
   confirmMembership as internalConfirmMembership,
@@ -78,7 +79,7 @@ export async function getMembership(
   try {
     const membership = await internalGetMembership(parseInt(req.params.id));
 
-    const result: UpdateMembershipOptions = {
+    const result: MembershipData = {
       lastName: membership.lastName,
       firstName: membership.firstName,
       email: membership.email,
@@ -105,6 +106,20 @@ export async function getMembership(
   }
 }
 
+export async function createMembership(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    await internalCreateMembership(req.body as MembershipData);
+
+    res.status(201).json();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateMembership(
   req: Request,
   res: Response,
@@ -113,7 +128,7 @@ export async function updateMembership(
   try {
     const isUpdated = await internalUpdateMembership(
       parseInt(req.params.id),
-      req.body as UpdateMembershipOptions,
+      req.body as MembershipData,
     );
 
     res.status(isUpdated ? 204 : 404).json();

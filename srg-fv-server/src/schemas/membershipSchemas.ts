@@ -85,8 +85,8 @@ export const applyMembershipOptionsSchema = z
   })
   .superRefine(checkAccountHolder);
 
-// The signatures cannot be edited
-export const updateMembershipOptionsSchema = z
+// For admins, who can neither enter nor edit the signatures
+export const membershipDataSchema = z
   .object(membershipFields)
   .superRefine(checkAccountHolder);
 

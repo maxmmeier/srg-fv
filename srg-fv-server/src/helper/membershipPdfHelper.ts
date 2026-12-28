@@ -83,7 +83,8 @@ function drawFields(doc: PDFKit.PDFDocument, rows: FieldRow[]) {
 
 export async function generateMembershipPdf(
   membership: Membership,
-  signatures: { member: Buffer; sepa: Buffer },
+  // Without a signature the space stays empty, to sign on paper
+  signatures: { member?: Buffer; sepa?: Buffer },
 ): Promise<MembershipPdf> {
   const doc = new PDFDocument({ size: 'A4' });
 
@@ -135,9 +136,11 @@ export async function generateMembershipPdf(
 
   doc.text(`Stuttgart, den ${formatDate(membership.created)}`);
 
-  doc.image(signatures.member, 80, 310, {
-    fit: [440, 50],
-  });
+  if (signatures.member) {
+    doc.image(signatures.member, 80, 310, {
+      fit: [440, 50],
+    });
+  }
 
   doc.moveDown();
   doc.moveDown();
@@ -207,9 +210,11 @@ export async function generateMembershipPdf(
 
   doc.text(`Stuttgart, den ${formatDate(membership.created)}`);
 
-  doc.image(signatures.sepa, 80, 660, {
-    fit: [440, 50],
-  });
+  if (signatures.sepa) {
+    doc.image(signatures.sepa, 80, 660, {
+      fit: [440, 50],
+    });
+  }
 
   doc.end();
 

@@ -5,12 +5,13 @@ import { Membership } from '../entities/membership';
 import { generateMembershipPdf } from '../helper/membershipPdfHelper';
 import { decodeSignature } from '../helper/signature';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { Pool, PoolConnection } from 'mysql2/promise';
 import { ApplyMembershipOptions } from '@srg-fv/srg-fv-contract/applyMembershipOptions';
 import { ShortMembershipList } from '@srg-fv/srg-fv-contract/shortMembershipList';
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 
-// The signatures stay as they were given in the application
-export type UpdateMembershipOptions = Omit<
+// What admins can enter, the signatures only come from the application
+export type MembershipData = Omit<
   ApplyMembershipOptions,
   'memberSignature' | 'sepaSignature'
 >;
@@ -25,7 +26,11 @@ const isConfirmed = `
     WHERE c.id = membership.id
   )`;
 
-export async function addMembership(options: ApplyMembershipOptions) {
+// Returns the id of the new membership
+async function insertMembership(
+  connection: Pool | PoolConnection,
+  options: ApplyMembershipOptions,
+): Promise<number> {
   const sql = `
     insert into membership 
     (lastName,
@@ -72,7 +77,13 @@ export async function addMembership(options: ApplyMembershipOptions) {
     options.sepaSignature,
   ];
 
-  const sql2 = `
+  const [result] = await connection.execute<ResultSetHeader>(sql, values);
+
+  return result.insertId;
+}
+
+export async function addMembership(options: ApplyMembershipOptions) {
+  const sql = `
     insert into membership_confirmation
     (id, expires)
     VALUES
@@ -80,8 +91,18 @@ export async function addMembership(options: ApplyMembershipOptions) {
   `;
 
   await withTransaction(async (transaction) => {
-    const [result] = await transaction.execute<ResultSetHeader>(sql, values);
-    await transaction.execute(sql2, [result.insertId]);
+    const id = await insertMembership(transaction, options);
+    await transaction.execute(sql, [id]);
+  });
+}
+
+// For members added by an admin. They count as confirmed right away and get no
+// emails, because those are only sent for entries in the other two tables.
+export async function createMembership(data: MembershipData) {
+  await insertMembership(getConnection(), {
+    ...data,
+    memberSignature: '',
+    sepaSignature: '',
   });
 }
 
@@ -150,17 +171,22 @@ export async function getMembership(id: number): Promise<Membership> {
   };
 }
 
+// Members added by an admin have no signatures
+function decodeOptionalSignature(value: string): Buffer | undefined {
+  return value === '' ? undefined : decodeSignature(value);
+}
+
 export async function getPdf(membership: Membership): Promise<MembershipPdf> {
   return generateMembershipPdf(membership, {
-    member: decodeSignature(membership.memberSignature),
-    sepa: decodeSignature(membership.sepaSignature),
+    member: decodeOptionalSignature(membership.memberSignature),
+    sepa: decodeOptionalSignature(membership.sepaSignature),
   });
 }
 
 // Returns false if there is no such member
 export async function updateMembership(
   id: number,
-  options: UpdateMembershipOptions,
+  options: MembershipData,
 ): Promise<boolean> {
   const sql = `
     UPDATE membership

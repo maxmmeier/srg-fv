@@ -1,0 +1,4 @@
+# Production secrets. The .env files in the subfolders only hold development
+# defaults and are committed.
+/.env
+/backups

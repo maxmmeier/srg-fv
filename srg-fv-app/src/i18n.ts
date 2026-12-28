@@ -85,6 +85,8 @@ i18n.use(initReactI18next).init({
         signatureRequested: 'Unterschrift angefordert',
         requestSignatureTitle: 'Unterschrift anfordern',
         requestSignatureMessage: `'{{name}}' erhält eine E-Mail mit einem Link, um die Daten zu prüfen und zu unterschreiben. Der Link ist 7 Tage gültig. Erst danach kann die E-Mail erneut gesendet werden, oder wenn die Daten vorher bearbeitet werden.`,
+        signaturesDeletedWarning:
+          'Kontoinhaber/in, Bankdaten oder Mandatsreferenz wurden geändert. Beim Speichern werden deshalb die Unterschriften gelöscht und müssen neu angefordert werden. Lade vorher das PDF herunter, wenn Du die unterschriebene Fassung behalten möchtest.',
         signMembership: 'Beitrittserklärung unterschreiben',
         signMembershipIntro:
           'Bitte prüfe Deine Daten. Wenn etwas nicht stimmt, unterschreibe bitte nicht und melde Dich bei {{email}}.',
@@ -126,6 +128,7 @@ i18n.use(initReactI18next).init({
         appointmentNameFeedback: 'Bitte Termin eintragen!',
         locationFeedback: 'Bitte Ort eintragen!',
         dateFeedback: 'Bitte Datum eintragen!',
+        futureFeedback: 'Der Termin muss in der Zukunft liegen!',
         timeFeedback: 'Bitte Uhrzeit eintragen!',
         thankYou:
           'Fast geschafft! Wir haben Dir eine E-Mail geschickt. Bitte bestätige darin Deine E-Mail-Adresse innerhalb von 7 Tagen, damit wir Deinen Antrag bearbeiten können.',

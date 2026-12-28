@@ -173,6 +173,10 @@ export async function getMembership(id: number): Promise<Membership> {
     throw new Error(`Membership ${id} not found`);
   }
 
+  return decryptMembership(membership);
+}
+
+function decryptMembership(membership: Membership): Membership {
   return {
     ...membership,
     iban: decrypt(membership.iban),
@@ -215,8 +219,27 @@ export async function getPdf(membership: Membership): Promise<MembershipPdf> {
   });
 }
 
+// What the account holder agrees to by signing the SEPA mandate. The address is
+// left out, so that a typo or a move does not require new signatures.
+// The app warns the admin with the same rules, see mandate.ts there.
+function getMandate(data: MembershipData): string {
+  const [lastName, firstName] = data.isMemberNotAccountHolder
+    ? [data.lastNameSepa, data.firstNameSepa]
+    : [data.lastName, data.firstName];
+
+  return JSON.stringify([
+    lastName,
+    firstName,
+    data.bank,
+    data.bic,
+    data.iban,
+    data.mandate,
+  ]);
+}
+
 // Returns false if there is no such member. An open signature link becomes
-// invalid, so that nobody signs data that has changed in the meantime.
+// invalid, so that nobody signs data that has changed in the meantime. Existing
+// signatures are deleted if they were given for a different mandate.
 export async function updateMembership(
   id: number,
   options: MembershipData,
@@ -240,7 +263,7 @@ export async function updateMembership(
       bic = ?,
       iban = ?,
       mandate = ?
-    WHERE id = ? AND ${isConfirmed}`;
+    WHERE id = ?`;
 
   const values = [
     options.lastName,
@@ -264,13 +287,37 @@ export async function updateMembership(
   ];
 
   return withTransaction(async (transaction) => {
-    const [result] = await transaction.execute<ResultSetHeader>(sql, values);
+    const [rows] = await transaction.execute<Membership[]>(
+      `SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
+      FROM membership
+      WHERE id = ? AND ${isConfirmed}
+      FOR UPDATE`,
+      [id],
+    );
+    if (rows.length === 0) return false;
+
+    const previous = toMembershipData(decryptMembership(rows[0]));
+
+    await transaction.execute(sql, values);
     await transaction.execute(
       'DELETE FROM membership_signature_request WHERE id = ?',
       [id],
     );
 
-    return result.affectedRows > 0;
+    if (getMandate(previous) !== getMandate(options)) {
+      await transaction.execute(
+        `UPDATE membership
+        SET memberSignature = '', sepaSignature = ''
+        WHERE id = ?`,
+        [id],
+      );
+      // Signing again adds a new entry, which sends the new PDF
+      await transaction.execute('DELETE FROM membership_email WHERE id = ?', [
+        id,
+      ]);
+    }
+
+    return true;
   });
 }
 

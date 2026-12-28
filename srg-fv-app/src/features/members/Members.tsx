@@ -38,6 +38,7 @@ export function Members() {
   const [editMember, setEditMember] = useState<{
     id: number;
     data: MembershipData;
+    isSigned: boolean;
   } | null>(null);
 
   const [signatureMember, setSignatureMember] = useState<Member | null>(null);
@@ -83,12 +84,17 @@ export function Members() {
     };
   }, [currentPage, search, reloadCount]);
 
-  async function openEditModal(id: number) {
+  async function openEditModal({ id, signatureStatus }: Member) {
     setIsLoadingMember(true);
     const res = await authRequest({ url: `membership/${id}` });
     setIsLoadingMember(false);
 
-    if (res) setEditMember({ id, data: res.data as MembershipData });
+    if (res)
+      setEditMember({
+        id,
+        data: res.data as MembershipData,
+        isSigned: signatureStatus === 'signed',
+      });
   }
 
   return (
@@ -144,7 +150,7 @@ export function Members() {
                     // Only one member at a time can be loaded for editing
                     disabled={isLoadingMember}
                     handleClick={() =>
-                      openEditModal(member.id)
+                      openEditModal(member)
                     }></EditMemberButton>
 
                   <DeleteButton
@@ -229,6 +235,7 @@ export function Members() {
             name: `${editMember.data.lastName}, ${editMember.data.firstName}`,
           })}
           member={editMember.data}
+          isSigned={editMember.isSigned}
           handleClose={() => setEditMember(null)}
           handleConfirm={async (data) => {
             const res = await authRequest({

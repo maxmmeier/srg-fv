@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import Alert from '@mui/material/Alert';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -16,11 +17,13 @@ import {
   MembershipInput,
   toMembershipData,
 } from '../apply/membershipSchema';
+import { hasMandateChanged } from './mandate';
 
 type Props = Readonly<{
   title: string;
   // Left out for a new member
   member?: MembershipData;
+  isSigned?: boolean;
   handleClose: () => void;
   // Resolves once the request is done, the entries are kept if it failed
   handleConfirm: (member: MembershipData) => Promise<void>;
@@ -31,6 +34,7 @@ type TextFieldName = Exclude<keyof MembershipInput, 'isMemberNotAccountHolder'>;
 export function MemberModal({
   title,
   member,
+  isSigned = false,
   handleClose,
   handleConfirm,
 }: Props) {
@@ -60,7 +64,10 @@ export function MemberModal({
       resolver: zodResolver(createMembershipSchema(t)),
     });
 
-  const showSepa = watch('isMemberNotAccountHolder');
+  const current = watch();
+  const showSepa = current.isMemberNotAccountHolder;
+  const losesSignatures =
+    isSigned && member !== undefined && hasMandateChanged(member, current);
 
   // Otherwise the result of the save could close the modal of another member
   const close = () => {
@@ -135,6 +142,12 @@ export function MemberModal({
             {textField('iban')}
             {textField('mandate')}
           </Grid>
+
+          {losesSignatures && (
+            <Alert severity='warning' sx={{ marginTop: 2 }}>
+              {t('signaturesDeletedWarning')}
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button

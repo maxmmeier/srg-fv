@@ -1,3 +1,5 @@
+import PDFDocument from 'pdfkit';
+
 const prefix = 'data:image/jpeg;base64,';
 
 // "/9j/" is the base64 form of the first bytes of every JPEG file
@@ -12,6 +14,19 @@ export function isSignature(value: unknown): value is string {
     value.length <= maxSignatureLength &&
     signaturePattern.test(value)
   );
+}
+
+// Only the PDF needs the signatures, so check if they can be drawn there.
+// Otherwise the PDF of this member could never be created.
+export function isDrawableSignature(value: string): boolean {
+  if (!isSignature(value)) return false;
+
+  try {
+    new PDFDocument().image(decodeSignature(value), 0, 0, { fit: [440, 50] });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Always hand pdfkit a buffer: it opens any other string as a file path

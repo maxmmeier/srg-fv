@@ -34,12 +34,21 @@ function createAddAppointmentSchema(t: TFunction) {
       .min(1, t(feedback))
       .max(maxLength, t('maxLengthFeedback', { max: maxLength }));
 
-  return z.object({
-    date: z.string().min(1, t('dateFeedback')),
-    time: z.string().min(1, t('timeFeedback')),
-    appointmentName: requiredText('appointmentNameFeedback'),
-    location: requiredText('locationFeedback'),
-  });
+  return (
+    z
+      .object({
+        date: z.string().min(1, t('dateFeedback')),
+        time: z.string().min(1, t('timeFeedback')),
+        appointmentName: requiredText('appointmentNameFeedback'),
+        location: requiredText('locationFeedback'),
+      })
+      // Past appointments are not listed
+      .refine(
+        ({ date, time }) =>
+          !date || !time || new Date(`${date} ${time}`) > new Date(),
+        { error: t('futureFeedback'), path: ['date'] },
+      )
+  );
 }
 
 const defaultValues: AddAppointmentInput = {

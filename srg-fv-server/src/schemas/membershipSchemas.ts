@@ -1,7 +1,7 @@
 import { isValid as isValidIban } from 'iban';
 import { z } from 'zod';
 import { formatIban } from '../helper/iban';
-import { isSignature } from '../helper/signature';
+import { isDrawableSignature } from '../helper/signature';
 
 // 50 characters is the size of the database columns
 const optionalText = z.string().trim().max(50).optional().nullable();
@@ -9,7 +9,7 @@ const requiredText = z.string().trim().min(1).max(50);
 
 const signatureSchema = z
   .string()
-  .refine(isSignature, { error: 'not a valid JPEG signature' });
+  .refine(isDrawableSignature, { error: 'not a valid JPEG signature' });
 
 // The app sends the date as "2000-12-31 00:00:00"
 const dateOfBirthSchema = z

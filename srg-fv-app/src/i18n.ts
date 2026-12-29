@@ -174,7 +174,7 @@ i18n.use(initReactI18next).init({
         contactPrivacy:
           'Wir verwenden Deine Angaben, um Deine Anfrage zu beantworten. Mehr dazu:',
         contactSuccess:
-          'Vielen Dank für Deine Nachricht! Du erhältst in Kürze eine Kopie per E-Mail. Wir melden uns bei Dir.',
+          'Vielen Dank für Deine Nachricht! Du erhältst in Kürze eine Bestätigung per E-Mail. Wir melden uns bei Dir.',
         contactFailed:
           'Deine Nachricht konnte nicht gesendet werden. Bitte versuche es später erneut oder schreibe uns eine E-Mail.',
         contactTooMany:

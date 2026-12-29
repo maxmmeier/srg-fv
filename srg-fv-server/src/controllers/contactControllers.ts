@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { sendContactEmail } from '../logic/emailLogic';
+import {
+  sendContactConfirmationEmail,
+  sendContactMessageEmail,
+} from '../logic/emailLogic';
 import { ContactOptions } from '../schemas/contactSchemas';
 
 export async function sendContactMessage(
@@ -8,8 +11,17 @@ export async function sendContactMessage(
   next: NextFunction,
 ) {
   try {
-    // Nothing is stored, so only report success once the email is sent
-    await sendContactEmail(req.body as ContactOptions);
+    const options = req.body as ContactOptions;
+
+    // Nothing is stored, so only report success once the association has it
+    await sendContactMessageEmail(options);
+
+    try {
+      await sendContactConfirmationEmail(options.email);
+    } catch (error) {
+      // The message has arrived, sending it again would only duplicate it
+      console.error('Contact confirmation could not be sent', error);
+    }
 
     res.status(204).json();
   } catch (error) {

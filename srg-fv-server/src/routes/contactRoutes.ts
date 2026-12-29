@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { sendContactMessage } from '../controllers/contactControllers';
 import { createCaptcha, requireCaptcha } from '../middlewares/captcha';
-import { contactRateLimit } from '../middlewares/contactRateLimit';
+import {
+  contactRateLimit,
+  contactRecipientRateLimit,
+} from '../middlewares/contactRateLimit';
 import { validateData } from '../middlewares/validationMiddleware';
 import { contactOptionsSchema } from '../schemas/contactSchemas';
 
@@ -14,6 +17,7 @@ router.post(
   contactRateLimit,
   validateData(contactOptionsSchema),
   requireCaptcha,
+  contactRecipientRateLimit,
   sendContactMessage,
 );
 

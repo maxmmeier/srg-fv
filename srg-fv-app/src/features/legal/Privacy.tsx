@@ -130,10 +130,11 @@ export function Privacy() {
         <p>
           Wir begrenzen, wie viele Anträge und Nachrichten von einer IP-Adresse
           gesendet werden können. Dafür wird die IP-Adresse beim Absenden für
-          höchstens zwei Stunden im Arbeitsspeicher des Servers gehalten.
-          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes
-          Interesse ist der Schutz vor massenhaften und missbräuchlichen
-          Anträgen und Nachrichten.
+          höchstens zwei Stunden im Arbeitsspeicher des Servers gehalten. Beim
+          Kontaktformular begrenzen wir auf die gleiche Weise auch die
+          Nachrichten je E-Mail-Adresse. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
+          f DSGVO. Unser berechtigtes Interesse ist der Schutz vor massenhaften
+          und missbräuchlichen Anträgen und Nachrichten.
         </p>
         <p>
           Das Kontaktformular ist zusätzlich durch ALTCHA vor Bots geschützt.
@@ -161,9 +162,10 @@ export function Privacy() {
           Angaben sind Pflichtfelder. Die Telefonnummer verwenden wir, um Dich
           bei Rückfragen zu Deiner Anfrage anzurufen. Möchtest Du sie nicht
           angeben, schreibe uns bitte direkt eine E-Mail. Deine Angaben werden
-          über den oben genannten Anbieter für den E-Mail-Versand an die
-          angegebene E-Mail-Adresse und in Kopie an uns gesendet. In der
-          Datenbank der Website speichern wir sie nicht.
+          über den oben genannten Anbieter für den E-Mail-Versand per E-Mail an
+          uns gesendet. An die angegebene E-Mail-Adresse schicken wir eine
+          Bestätigung ohne Deine Angaben. In der Datenbank der Website speichern
+          wir sie nicht.
         </p>
       </LegalSection>
 

@@ -1,7 +1,7 @@
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 import { Membership } from '../entities/membership';
 import nodemailer from 'nodemailer';
-import type { Address, Options } from 'nodemailer/lib/mailer';
+import type { Options } from 'nodemailer/lib/mailer';
 import { promisify } from 'util';
 import fs from 'fs';
 import { assetPath } from '../helper/assets';
@@ -38,14 +38,14 @@ function escapeHtml(text: string) {
 }
 
 async function sendTemplate(
-  to: string | Address,
+  to: string,
   subject: string,
   template: string,
   values: Record<string, string>,
   {
     attachments = [],
     ...options
-  }: Pick<Options, 'attachments' | 'bcc' | 'replyTo'> = {},
+  }: Pick<Options, 'attachments' | 'replyTo'> = {},
 ) {
   const html = await readFileAsync(assetPath(template), 'utf-8');
   const logo = await readFileAsync(assetPath('full_logo.png'));
@@ -123,33 +123,35 @@ export async function sendSignatureEmail(
   );
 }
 
-// Goes to the person who filled in the contact form, the association gets a
-// blind copy. The address is not verified, so strangers could receive the
-// message too: that is why the form needs a captcha and the subject is fixed.
-export async function sendContactEmail({
+// The message from the contact form, only goes to the association
+export async function sendContactMessageEmail({
   name,
   email,
   phone,
   message,
 }: ContactOptions) {
-  const association = process.env.EMAIL_USER ?? '';
-  const sender = { name, address: email };
-
   await sendTemplate(
-    sender,
-    'Deine Nachricht an den Förderverein SRG Stuttgart',
-    'contactEmailTemplate.html',
+    process.env.EMAIL_USER ?? '',
+    `Kontaktformular: Nachricht von ${name}`,
+    'contactMessageEmailTemplate.html',
     {
-      title: 'Deine Nachricht an den Förderverein SRG Stuttgart',
-      Recipient: name,
+      title: 'Neue Nachricht über das Kontaktformular',
+      name,
       email,
       phone,
       message,
     },
-    {
-      bcc: association,
-      // Both, so that replies from either side reach the other one
-      replyTo: [association, sender],
-    },
+    { replyTo: { name, address: email } },
+  );
+}
+
+// Goes to an unverified address, so it must not contain anything the visitor
+// typed in, see sendConfirmationEmail
+export async function sendContactConfirmationEmail(email: string) {
+  await sendTemplate(
+    email,
+    'Deine Nachricht an den Förderverein SRG Stuttgart',
+    'contactEmailTemplate.html',
+    { title: 'Deine Nachricht an den Förderverein SRG Stuttgart' },
   );
 }

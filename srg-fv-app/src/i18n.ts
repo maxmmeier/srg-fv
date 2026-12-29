@@ -113,6 +113,10 @@ i18n.use(initReactI18next).init({
           'Die Termine konnten nicht geladen werden. Bitte versuche es später erneut.',
         board: 'Vorstand',
         appointments: 'Termine',
+        notAMemberYet: 'Noch kein Mitglied?',
+        joinIntro:
+          'Unterstütze die Schiedsrichtergruppe Stuttgart mit Deiner Mitgliedschaft im Förderverein.',
+        becomeMember: 'Jetzt Mitglied werden',
         date: 'Datum',
         time: 'Uhrzeit',
         appointmentName: 'Termin',

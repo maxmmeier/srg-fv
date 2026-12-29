@@ -126,13 +126,24 @@ export function Privacy() {
         </p>
       </LegalSection>
 
-      <LegalSection title='6. Schutz vor Missbrauch des Formulars'>
+      <LegalSection title='6. Schutz vor Missbrauch der Formulare'>
         <p>
-          Wir begrenzen, wie viele Anträge von einer IP-Adresse gesendet werden
-          können. Dafür wird die IP-Adresse beim Absenden für höchstens zwei
-          Stunden im Arbeitsspeicher des Servers gehalten. Rechtsgrundlage ist
-          Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist der
-          Schutz vor massenhaften und missbräuchlichen Anträgen.
+          Wir begrenzen, wie viele Anträge und Nachrichten von einer IP-Adresse
+          gesendet werden können. Dafür wird die IP-Adresse beim Absenden für
+          höchstens zwei Stunden im Arbeitsspeicher des Servers gehalten. Beim
+          Kontaktformular begrenzen wir auf die gleiche Weise auch die
+          Nachrichten je E-Mail-Adresse. Rechtsgrundlage ist Art. 6 Abs. 1 lit.
+          f DSGVO. Unser berechtigtes Interesse ist der Schutz vor massenhaften
+          und missbräuchlichen Anträgen und Nachrichten.
+        </p>
+        <p>
+          Das Kontaktformular ist zusätzlich durch ALTCHA vor Bots geschützt.
+          Dabei löst Dein Browser eine kleine Rechenaufgabe, die unser Server
+          stellt und prüft. ALTCHA läuft vollständig auf unserem Server. Es
+          werden keine Daten an Dritte übertragen, keine Cookies gesetzt und
+          kein Nutzerverhalten ausgewertet. Rechtsgrundlage ist Art. 6 Abs. 1
+          lit. f DSGVO. Unser berechtigtes Interesse ist der Schutz vor
+          automatisierten Nachrichten.
         </p>
       </LegalSection>
 
@@ -144,6 +155,17 @@ export function Privacy() {
           f DSGVO. Unser berechtigtes Interesse ist die Beantwortung von
           Anfragen. Wir löschen die Anfrage, sobald sie erledigt ist und keine
           gesetzlichen Aufbewahrungspflichten bestehen.
+        </p>
+        <p>
+          Über das Kontaktformular im Impressum verarbeiten wir Deinen Namen,
+          Deine E-Mail-Adresse, Deine Telefonnummer und Deine Nachricht. Alle
+          Angaben sind Pflichtfelder. Die Telefonnummer verwenden wir, um Dich
+          bei Rückfragen zu Deiner Anfrage anzurufen. Möchtest Du sie nicht
+          angeben, schreibe uns bitte direkt eine E-Mail. Deine Angaben werden
+          über den oben genannten Anbieter für den E-Mail-Versand per E-Mail an
+          uns gesendet. An die angegebene E-Mail-Adresse schicken wir eine
+          Bestätigung ohne Deine Angaben. In der Datenbank der Website speichern
+          wir sie nicht.
         </p>
       </LegalSection>
 

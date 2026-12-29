@@ -1,4 +1,6 @@
+import Box from '@mui/material/Box';
 import { associationDetails as details } from './associationDetails';
+import { ContactForm } from './ContactForm';
 import { LegalSection } from './LegalSection';
 
 export function Imprint() {
@@ -18,7 +20,10 @@ export function Imprint() {
         ))}
       </LegalSection>
 
-      <LegalSection title='Kontakt'>E-Mail: {details.email}</LegalSection>
+      <LegalSection title='Kontakt'>
+        <Box sx={{ marginBottom: 2 }}>E-Mail: {details.email}</Box>
+        <ContactForm />
+      </LegalSection>
 
       <LegalSection title='Registereintrag'>
         Eingetragen im Vereinsregister

@@ -7,6 +7,8 @@ type Props = Readonly<{
   fieldName: string;
   fieldState: ControllerFieldState;
   type?: HTMLInputTypeAttribute;
+  multiline?: boolean;
+  minRows?: number;
 }>;
 
 export function FormTexField({

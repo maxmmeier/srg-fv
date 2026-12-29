@@ -1,10 +1,11 @@
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 import { Membership } from '../entities/membership';
 import nodemailer from 'nodemailer';
-import type { Attachment } from 'nodemailer/lib/mailer';
+import type { Options } from 'nodemailer/lib/mailer';
 import { promisify } from 'util';
 import fs from 'fs';
 import { assetPath } from '../helper/assets';
+import { ContactOptions } from '../schemas/contactSchemas';
 
 const readFileAsync = promisify(fs.readFile);
 
@@ -41,17 +42,22 @@ async function sendTemplate(
   subject: string,
   template: string,
   values: Record<string, string>,
-  attachments: Attachment[] = [],
+  {
+    attachments = [],
+    ...options
+  }: Pick<Options, 'attachments' | 'replyTo'> = {},
 ) {
   const html = await readFileAsync(assetPath(template), 'utf-8');
   const logo = await readFileAsync(assetPath('full_logo.png'));
 
   const info = await getTransporter().sendMail({
+    ...options,
     from: process.env.EMAIL_USER,
     to,
     subject,
     html: html.replace(/{{(\w+)}}/g, (_match, key) =>
-      escapeHtml(values[key] ?? ''),
+      // Outlook ignores the CSS that would keep the line breaks
+      escapeHtml(values[key] ?? '').replace(/\r?\n/g, '<br />'),
     ),
     attachments: [
       ...attachments,
@@ -73,7 +79,11 @@ export async function sendEmail(membership: Membership, pdf: MembershipPdf) {
       title: 'Beitrittserklärung zum Förderverein der SRG Stuttgart',
       Recipient: membership.firstName,
     },
-    [{ filename: pdf.fileName, content: pdf.base64, encoding: 'base64' }],
+    {
+      attachments: [
+        { filename: pdf.fileName, content: pdf.base64, encoding: 'base64' },
+      ],
+    },
   );
 }
 
@@ -110,5 +120,38 @@ export async function sendSignatureEmail(
       Recipient: firstName,
       link: link.toString(),
     },
+  );
+}
+
+// The message from the contact form, only goes to the association
+export async function sendContactMessageEmail({
+  name,
+  email,
+  phone,
+  message,
+}: ContactOptions) {
+  await sendTemplate(
+    process.env.EMAIL_USER ?? '',
+    `Kontaktformular: Nachricht von ${name}`,
+    'contactMessageEmailTemplate.html',
+    {
+      title: 'Neue Nachricht über das Kontaktformular',
+      name,
+      email,
+      phone,
+      message,
+    },
+    { replyTo: { name, address: email } },
+  );
+}
+
+// Goes to an unverified address, so it must not contain anything the visitor
+// typed in, see sendConfirmationEmail
+export async function sendContactConfirmationEmail(email: string) {
+  await sendTemplate(
+    email,
+    'Deine Nachricht an den Förderverein SRG Stuttgart',
+    'contactEmailTemplate.html',
+    { title: 'Deine Nachricht an den Förderverein SRG Stuttgart' },
   );
 }

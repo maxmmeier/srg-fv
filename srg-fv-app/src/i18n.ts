@@ -158,6 +158,27 @@ i18n.use(initReactI18next).init({
         confirmEmailFailed:
           'Die Bestätigung hat nicht funktioniert. Bitte versuche es später erneut.',
         search: 'Suchen',
+        contactForm: 'Kontaktformular',
+        contactName: 'Name',
+        contactNamePlaceholder: 'Bitte Namen eintragen',
+        contactNameFeedback: 'Bitte Namen eintragen!',
+        contactPhone: 'Telefonnummer',
+        contactPhonePlaceholder: 'Bitte Telefonnummer eintragen',
+        contactPhoneFeedback: 'Bitte gültige Telefonnummer eintragen!',
+        captchaFeedback: 'Bitte bestätige, dass Du kein Bot bist!',
+        captchaFailed:
+          'Die Prüfung, ob Du ein Bot bist, ist fehlgeschlagen. Bitte bestätige sie erneut.',
+        contactMessage: 'Nachricht',
+        contactMessagePlaceholder: 'Bitte Nachricht eintragen',
+        contactMessageFeedback: 'Bitte Nachricht eintragen!',
+        contactPrivacy:
+          'Wir verwenden Deine Angaben, um Deine Anfrage zu beantworten. Mehr dazu:',
+        contactSuccess:
+          'Vielen Dank für Deine Nachricht! Du erhältst in Kürze eine Bestätigung per E-Mail. Wir melden uns bei Dir.',
+        contactFailed:
+          'Deine Nachricht konnte nicht gesendet werden. Bitte versuche es später erneut oder schreibe uns eine E-Mail.',
+        contactTooMany:
+          'Es wurden zu viele Nachrichten gesendet. Bitte versuche es später erneut oder schreibe uns eine E-Mail.',
       },
     },
   },

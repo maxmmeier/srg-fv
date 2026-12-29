@@ -41,7 +41,8 @@ services:
           - ${AUTH_DOMAIN:?}
     mem_limit: 256m
 
-  # Must not be scaled: the email job and the rate limit live in its memory
+  # Must not be scaled: the email job, the rate limit and the captcha live in
+  # its memory
   server:
     <<: *defaults
     build: srg-fv-server

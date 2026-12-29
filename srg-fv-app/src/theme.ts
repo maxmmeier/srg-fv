@@ -12,7 +12,7 @@ export function theme() {
       },
     },
     typography: {
-      fontFamily: '"Open Sans", "Arial", sans-serif',
+      fontFamily: '"Open Sans Variable", "Arial", sans-serif',
     },
   });
 }

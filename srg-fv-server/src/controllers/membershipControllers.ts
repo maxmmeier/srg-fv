@@ -25,6 +25,19 @@ import {
 
 dotenv.config();
 
+// Works because there is only one server process, see docker-compose.yml
+let lastApplication: Promise<unknown> = Promise.resolve();
+
+// Otherwise parallel applications would all be counted before any is saved.
+// Do not nest calls, they would wait for each other forever.
+function oneAtATime<T>(action: () => Promise<T>): Promise<T> {
+  const result = lastApplication.then(action);
+  // A failed application must not block the next ones
+  lastApplication = result.catch(() => {});
+
+  return result;
+}
+
 export async function applyMembership(
   req: Request,
   res: Response,
@@ -33,12 +46,17 @@ export async function applyMembership(
   try {
     const options = req.body as ApplyMembershipOptions;
 
-    if (await hasTooManyPendingApplications(options.email)) {
+    const isAccepted = await oneAtATime(async () => {
+      if (await hasTooManyPendingApplications(options.email)) return false;
+
+      await internalAddMemebership(options);
+      return true;
+    });
+
+    if (!isAccepted) {
       res.status(429).json({ error: 'Too many pending applications' });
       return;
     }
-
-    await internalAddMemebership(options);
 
     res.status(201).json();
   } catch (error) {
@@ -89,7 +107,10 @@ export async function getMembership(
     res
       .set('Cache-Control', 'no-store')
       .status(200)
-      .json(toMembershipData(membership));
+      .json({
+        ...toMembershipData(membership),
+        signatureStatus: membership.signatureStatus,
+      });
   } catch (error) {
     next(error);
   }
@@ -115,12 +136,17 @@ export async function updateMembership(
   next: NextFunction,
 ) {
   try {
-    const isUpdated = await internalUpdateMembership(
+    const { mayDeleteSignatures, ...data } = req.body as MembershipData & {
+      mayDeleteSignatures: boolean;
+    };
+    const result = await internalUpdateMembership(
       parseInt(req.params.id),
-      req.body as MembershipData,
+      data,
+      mayDeleteSignatures,
     );
+    const status = { updated: 204, notFound: 404, wouldDeleteSignatures: 409 };
 
-    res.status(isUpdated ? 204 : 404).json();
+    res.status(status[result]).json();
   } catch (error) {
     next(error);
   }

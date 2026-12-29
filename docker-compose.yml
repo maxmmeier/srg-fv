@@ -4,11 +4,9 @@ name: srg-fv
 
 x-defaults: &defaults
   restart: unless-stopped
+  # The system log deletes entries after 14 days, see deploy/journald.conf
   logging:
-    driver: json-file
-    options:
-      max-size: 10m
-      max-file: '3'
+    driver: journald
 
 services:
   # Serves the website and forwards to the API and Keycloak. The only service

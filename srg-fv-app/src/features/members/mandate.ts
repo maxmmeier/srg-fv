@@ -18,6 +18,32 @@ function getMandate(data: MembershipData): string {
   ]);
 }
 
+// Same rules as getSignedData on the server, which cancels an open signature
+// request if any of this changes
+function getSignedData(data: MembershipData): string {
+  return JSON.stringify([
+    getMandate(data),
+    data.lastName.trim(),
+    data.firstName.trim(),
+    data.email.trim(),
+    data.dateOfBirth,
+    data.street.trim(),
+    data.zip.trim(),
+    data.city.trim(),
+    data.isMemberNotAccountHolder,
+    ...(data.isMemberNotAccountHolder
+      ? [data.streetSepa?.trim(), data.zipSepa?.trim(), data.citySepa?.trim()]
+      : []),
+  ]);
+}
+
+export function hasSignedDataChanged(
+  previous: MembershipData,
+  current: MembershipData,
+): boolean {
+  return getSignedData(previous) !== getSignedData(current);
+}
+
 export function hasMandateChanged(
   previous: MembershipData,
   current: MembershipData,

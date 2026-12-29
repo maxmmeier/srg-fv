@@ -6,7 +6,7 @@ import { DownloadPdfButton } from './DownloadPdfButton';
 import { EditMemberButton } from './EditMemberButton';
 import { MemberModal } from './MemberModal';
 import { RequestSignatureButton } from './RequestSignatureButton';
-import { Member } from './types';
+import { Member, SignatureStatus } from './types';
 import { MembershipData } from '../apply/membershipSchema';
 import { AddButton } from '../../shared/AddButton';
 import { DeleteButton } from '../../shared/DeleteButton';
@@ -38,7 +38,8 @@ export function Members() {
   const [editMember, setEditMember] = useState<{
     id: number;
     data: MembershipData;
-    isSigned: boolean;
+    signatureStatus: SignatureStatus;
+    hasSignedMeanwhile?: boolean;
   } | null>(null);
 
   const [signatureMember, setSignatureMember] = useState<Member | null>(null);
@@ -84,17 +85,18 @@ export function Members() {
     };
   }, [currentPage, search, reloadCount]);
 
-  async function openEditModal({ id, signatureStatus }: Member) {
+  async function openEditModal({ id }: Member) {
     setIsLoadingMember(true);
     const res = await authRequest({ url: `membership/${id}` });
     setIsLoadingMember(false);
 
-    if (res)
-      setEditMember({
-        id,
-        data: res.data as MembershipData,
-        isSigned: signatureStatus === 'signed',
-      });
+    if (!res) return;
+
+    // The status in the list may be outdated
+    const { signatureStatus, ...data } = res.data as MembershipData & {
+      signatureStatus: SignatureStatus;
+    };
+    setEditMember({ id, data, signatureStatus });
   }
 
   return (
@@ -235,15 +237,28 @@ export function Members() {
             name: `${editMember.data.lastName}, ${editMember.data.firstName}`,
           })}
           member={editMember.data}
-          isSigned={editMember.isSigned}
+          signatureStatus={editMember.signatureStatus}
+          hasSignedMeanwhile={editMember.hasSignedMeanwhile}
           handleClose={() => setEditMember(null)}
-          handleConfirm={async (data) => {
+          handleConfirm={async (data, mayDeleteSignatures) => {
             const res = await authRequest({
               method: 'put',
               url: `membership/${editMember.id}`,
-              data,
+              data: { ...data, mayDeleteSignatures },
+              validateStatus: (status) => status === 204 || status === 409,
             });
             if (!res) return;
+
+            // Nothing was saved. Keeps the modal open and shows the warning,
+            // saving again then deletes the signatures.
+            if (res.status === 409) {
+              setEditMember({
+                ...editMember,
+                signatureStatus: 'signed',
+                hasSignedMeanwhile: true,
+              });
+              return;
+            }
 
             setEditMember(null);
             // A new name can move the member to another position

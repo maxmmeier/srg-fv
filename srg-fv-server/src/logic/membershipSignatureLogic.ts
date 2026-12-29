@@ -79,6 +79,10 @@ async function findMembershipId(token: string): Promise<number | undefined> {
   return rows[0]?.id;
 }
 
+export async function hasSignatureRequest(token: string): Promise<boolean> {
+  return (await findMembershipId(token)) !== undefined;
+}
+
 // Returns undefined if the token is unknown, expired or was already used
 export async function getMembershipToSign(
   token: string,

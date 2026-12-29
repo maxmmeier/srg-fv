@@ -1,6 +1,7 @@
 import { getConnection, withTransaction } from './logicBase';
 import { decrypt, encrypt } from '../helper/encryption';
-import { ShortMembership } from '../entities/shortmembership';
+import { formatIban } from '../helper/iban';
+import { ShortMembership, SignatureStatus } from '../entities/shortmembership';
 import { Membership } from '../entities/membership';
 import { generateMembershipPdf } from '../helper/membershipPdfHelper';
 import { decodeSignature } from '../helper/signature';
@@ -25,6 +26,17 @@ export const isConfirmed = `
     FROM membership_confirmation c
     WHERE c.id = membership.id
   )`;
+
+const signatureStatus = `
+  CASE
+    WHEN memberSignature <> '' THEN 'signed'
+    WHEN EXISTS (
+      SELECT 1
+      FROM membership_signature_request r
+      WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
+    ) THEN 'requested'
+    ELSE 'missing'
+  END`;
 
 // Returns the id of the new membership
 async function insertMembership(
@@ -113,16 +125,7 @@ export async function getMemberships(
   const connection = getConnection();
 
   const sql = `
-    SELECT id, lastName, firstName,
-      CASE
-        WHEN memberSignature <> '' THEN 'signed'
-        WHEN EXISTS (
-          SELECT 1
-          FROM membership_signature_request r
-          WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
-        ) THEN 'requested'
-        ELSE 'missing'
-      END AS signatureStatus
+    SELECT id, lastName, firstName, ${signatureStatus} AS signatureStatus
     FROM membership
     WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
     ORDER BY lastName, firstName, id
@@ -157,16 +160,21 @@ export async function getMemberships(
   } as ShortMembershipList;
 }
 
-export async function getMembership(id: number): Promise<Membership> {
+export async function getMembership(
+  id: number,
+): Promise<Membership & { signatureStatus: SignatureStatus }> {
   const connection = getConnection();
 
   // The column is spelled isMemberNotAccountholder in the database
   const sql = `
-    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
+    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder,
+      ${signatureStatus} AS signatureStatus
     FROM membership
     WHERE id = ?`;
 
-  const [rows] = await connection.execute<Membership[]>(sql, [id]);
+  const [rows] = await connection.execute<
+    (Membership & { signatureStatus: SignatureStatus })[]
+  >(sql, [id]);
   const membership = rows[0];
 
   if (!membership) {
@@ -176,7 +184,7 @@ export async function getMembership(id: number): Promise<Membership> {
   return decryptMembership(membership);
 }
 
-function decryptMembership(membership: Membership): Membership {
+function decryptMembership<T extends Membership>(membership: T): T {
   return {
     ...membership,
     iban: decrypt(membership.iban),
@@ -232,18 +240,41 @@ function getMandate(data: MembershipData): string {
     firstName,
     data.bank,
     data.bic,
-    data.iban,
+    formatIban(data.iban),
     data.mandate,
   ]);
 }
 
-// Returns false if there is no such member. An open signature link becomes
-// invalid, so that nobody signs data that has changed in the meantime. Existing
-// signatures are deleted if they were given for a different mandate.
+// Everything the member sees before signing. The app warns the admin with the
+// same rules, see mandate.ts there.
+function getSignedData(data: MembershipData): string {
+  return JSON.stringify([
+    getMandate(data),
+    data.lastName,
+    data.firstName,
+    data.email,
+    data.dateOfBirth,
+    data.street,
+    data.zip,
+    data.city,
+    data.isMemberNotAccountHolder,
+    // Not shown and not used without a different account holder
+    ...(data.isMemberNotAccountHolder
+      ? [data.streetSepa, data.zipSepa, data.citySepa]
+      : []),
+  ]);
+}
+
+// An open signature link becomes invalid if the data has changed, so that nobody
+// signs something else than what they were shown. Existing signatures are deleted
+// if they were given for a different mandate. Without mayDeleteSignatures nothing
+// is saved in that case, because the admin has not been warned: the member may
+// have signed while the admin was editing.
 export async function updateMembership(
   id: number,
   options: MembershipData,
-): Promise<boolean> {
+  mayDeleteSignatures: boolean,
+): Promise<'updated' | 'notFound' | 'wouldDeleteSignatures'> {
   const sql = `
     UPDATE membership
     SET lastName = ?,
@@ -294,17 +325,26 @@ export async function updateMembership(
       FOR UPDATE`,
       [id],
     );
-    if (rows.length === 0) return false;
+    if (rows.length === 0) return 'notFound';
 
     const previous = toMembershipData(decryptMembership(rows[0]));
+    const isNewMandate = getMandate(previous) !== getMandate(options);
+    const isSigned = rows[0].memberSignature !== '';
+
+    if (isNewMandate && isSigned && !mayDeleteSignatures) {
+      return 'wouldDeleteSignatures';
+    }
 
     await transaction.execute(sql, values);
-    await transaction.execute(
-      'DELETE FROM membership_signature_request WHERE id = ?',
-      [id],
-    );
 
-    if (getMandate(previous) !== getMandate(options)) {
+    if (getSignedData(previous) !== getSignedData(options)) {
+      await transaction.execute(
+        'DELETE FROM membership_signature_request WHERE id = ?',
+        [id],
+      );
+    }
+
+    if (isNewMandate) {
       await transaction.execute(
         `UPDATE membership
         SET memberSignature = '', sepaSignature = ''
@@ -317,7 +357,7 @@ export async function updateMembership(
       ]);
     }
 
-    return true;
+    return 'updated';
   });
 }
 

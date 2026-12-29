@@ -4,11 +4,9 @@ name: srg-fv
 
 x-defaults: &defaults
   restart: unless-stopped
+  # The system log deletes entries after 14 days, see deploy/journald.conf
   logging:
-    driver: json-file
-    options:
-      max-size: 10m
-      max-file: '3'
+    driver: journald
 
 services:
   # Serves the website and forwards to the API and Keycloak. The only service
@@ -17,6 +15,9 @@ services:
     <<: *defaults
     build:
       context: srg-fv-app
+      # For the Caddyfile
+      additional_contexts:
+        deploy: deploy
       args:
         VITE_BACKEND_URL: https://${APP_DOMAIN:?}/api/
         VITE_KEYCLOAK_URL: https://${AUTH_DOMAIN:?}/
@@ -30,7 +31,6 @@ services:
       - '443:443'
       - '443:443/udp'
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     networks:
@@ -80,6 +80,8 @@ services:
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DATABASE_PASSWORD:?}
       KC_HOSTNAME: https://${AUTH_DOMAIN:?}
+      # Through an SSH tunnel, the Caddyfile blocks the public address
+      KC_HOSTNAME_ADMIN: http://localhost:8081
       KC_HTTP_ENABLED: 'true'
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: 'true'
@@ -90,6 +92,9 @@ services:
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx640m
       # Used in realm.json
       APP_DOMAIN: ${APP_DOMAIN:?}
+    ports:
+      # Only for the SSH tunnel. Without 127.0.0.1 everybody could reach it.
+      - '127.0.0.1:8081:8080'
     volumes:
       - ./deploy/keycloak:/opt/keycloak/data/import:ro
     depends_on:

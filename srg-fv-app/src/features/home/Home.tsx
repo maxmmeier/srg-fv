@@ -4,6 +4,7 @@ import Grid from '@mui/material/Grid';
 import Typography from '@mui/material/Typography';
 import { Board } from './Board';
 import { Appointments } from './Appointments';
+import { JoinBanner } from './JoinBanner';
 import logo from '../../assets/full_logo.png';
 
 export function Home() {
@@ -52,8 +53,12 @@ export function Home() {
           <Board />
         </Grid>
 
-        <Grid component='section' size={{ xs: 12, md: 5 }}>
-          <Appointments />
+        <Grid size={{ xs: 12, md: 5 }}>
+          <section>
+            <Appointments />
+          </section>
+
+          <JoinBanner />
         </Grid>
       </Grid>
     </>

@@ -20,8 +20,6 @@ export function Privacy() {
           {details.city}
           <br />
           E-Mail: {details.email}
-          <br />
-          Telefon: {details.phone}
         </p>
       </LegalSection>
 
@@ -179,6 +177,10 @@ export function Privacy() {
             insbesondere nach § 147 AO, bewahren wir bis zum Ablauf der
             jeweiligen Frist auf, je nach Unterlage bis zu zehn Jahre.
             Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO.
+          </li>
+          <li>
+            Gelöschte Daten können noch in Sicherungskopien der Datenbank
+            enthalten sein. Diese löschen wir nach 90 Tagen.
           </li>
         </ul>
       </LegalSection>

@@ -38,10 +38,13 @@ const accountHolderFields = [
 const membershipFields = {
   lastName: requiredText,
   firstName: requiredText,
-  email: z.email().max(50),
+  email: z.string().trim().pipe(z.email().max(50)),
   dateOfBirth: dateOfBirthSchema,
   street: requiredText,
-  zip: z.string().regex(/^\d{5}$/),
+  zip: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/),
   city: requiredText,
   isMemberNotAccountHolder: z.boolean(),
   lastNameSepa: optionalText,
@@ -88,6 +91,14 @@ export const applyMembershipOptionsSchema = z
 // For admins, who can neither enter nor edit the signatures
 export const membershipDataSchema = z
   .object(membershipFields)
+  .superRefine(checkAccountHolder);
+
+export const updateMembershipSchema = z
+  .object({
+    ...membershipFields,
+    // What the admin was warned about, see SignatureLoss
+    warnedAbout: z.enum(['signatures', 'request']).optional(),
+  })
   .superRefine(checkAccountHolder);
 
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

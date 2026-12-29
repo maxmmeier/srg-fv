@@ -87,6 +87,10 @@ i18n.use(initReactI18next).init({
         requestSignatureMessage: `'{{name}}' erhält eine E-Mail mit einem Link, um die Daten zu prüfen und zu unterschreiben. Der Link ist 7 Tage gültig. Erst danach kann die E-Mail erneut gesendet werden, oder wenn die Daten vorher bearbeitet werden.`,
         signaturesDeletedWarning:
           'Kontoinhaber/in, Bankdaten oder Mandatsreferenz wurden geändert. Beim Speichern werden deshalb die Unterschriften gelöscht und müssen neu angefordert werden. Lade vorher das PDF herunter, wenn Du die unterschriebene Fassung behalten möchtest.',
+        memberConflict:
+          'Deine Änderungen wurden nicht gespeichert, weil sich dieses Mitglied inzwischen geändert hat, zum Beispiel durch eine Unterschrift oder eine andere Bearbeitung. Wenn Du erneut speicherst, wird der aktuelle Stand mit Deinen Eingaben überschrieben. Um ihn vorher zu sehen, schließe das Fenster und öffne das Mitglied erneut.',
+        signatureRequestCancelledWarning:
+          'Die Daten wurden geändert. Beim Speichern wird deshalb der bereits versendete Link zum Unterschreiben ungültig und die Unterschrift muss neu angefordert werden.',
         signMembership: 'Beitrittserklärung unterschreiben',
         signMembershipIntro:
           'Bitte prüfe Deine Daten. Wenn etwas nicht stimmt, unterschreibe bitte nicht und melde Dich bei {{email}}.',
@@ -113,6 +117,10 @@ i18n.use(initReactI18next).init({
           'Die Termine konnten nicht geladen werden. Bitte versuche es später erneut.',
         board: 'Vorstand',
         appointments: 'Termine',
+        notAMemberYet: 'Noch kein Mitglied?',
+        joinIntro:
+          'Unterstütze die Schiedsrichtergruppe Stuttgart mit Deiner Mitgliedschaft im Förderverein.',
+        becomeMember: 'Jetzt Mitglied werden',
         date: 'Datum',
         time: 'Uhrzeit',
         appointmentName: 'Termin',

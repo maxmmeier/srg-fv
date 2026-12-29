@@ -36,10 +36,16 @@ function createFields(t: TFunction) {
   return {
     lastName: requiredText('lastNameFeedback'),
     firstName: requiredText('firstNameFeedback'),
-    email: z.email(t('emailFeedback')).max(maxLength, tooLong),
+    email: z
+      .string()
+      .trim()
+      .pipe(z.email(t('emailFeedback')).max(maxLength, tooLong)),
     dateOfBirth: z.iso.date(t('dateOfBirthFeedback')),
     street: requiredText('streetFeedback'),
-    zip: z.string().regex(/^\d{5}$/, t('zipFeedback')),
+    zip: z
+      .string()
+      .trim()
+      .regex(/^\d{5}$/, t('zipFeedback')),
     city: requiredText('cityFeedback'),
     isMemberNotAccountHolder: z.boolean(),
     lastNameSepa: z.string().trim(),

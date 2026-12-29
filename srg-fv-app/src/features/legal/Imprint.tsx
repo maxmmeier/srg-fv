@@ -18,11 +18,7 @@ export function Imprint() {
         ))}
       </LegalSection>
 
-      <LegalSection title='Kontakt'>
-        E-Mail: {details.email}
-        <br />
-        Telefon: {details.phone}
-      </LegalSection>
+      <LegalSection title='Kontakt'>E-Mail: {details.email}</LegalSection>
 
       <LegalSection title='Registereintrag'>
         Eingetragen im Vereinsregister

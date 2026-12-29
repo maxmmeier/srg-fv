@@ -14,6 +14,8 @@ import {
 } from '../controllers/membershipControllers';
 import { getKeycloak } from './routeBase';
 import { applyRateLimit } from '../middlewares/applyRateLimit';
+import { requireSignatureToken } from '../middlewares/requireSignatureToken';
+import { signatureRateLimit } from '../middlewares/signatureRateLimit';
 import { validateData } from '../middlewares/validationMiddleware';
 import {
   applyMembershipOptionsSchema,
@@ -21,6 +23,7 @@ import {
   getMembershipPdfOptionsSchema,
   membershipDataSchema,
   signMembershipOptionsSchema,
+  updateMembershipSchema,
 } from '../schemas/membershipSchemas';
 
 const router = Router();
@@ -44,6 +47,8 @@ router.post(
 
 router.post(
   '/signature',
+  signatureRateLimit,
+  requireSignatureToken,
   validateData(signMembershipOptionsSchema),
   signMembership,
 );
@@ -69,7 +74,7 @@ router.get('/:id', keycloak.protect(), getMembership);
 router.put(
   '/:id',
   keycloak.protect(),
-  validateData(membershipDataSchema),
+  validateData(updateMembershipSchema),
   updateMembership,
 );
 

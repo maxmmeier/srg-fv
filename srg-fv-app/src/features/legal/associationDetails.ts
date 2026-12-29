@@ -4,7 +4,6 @@ export const associationDetails = {
   street: 'Nagoldstraße 47e',
   city: '70376 Stuttgart',
   email: 'foerderverein@srg-stuttgart.de',
-  phone: '+49 170 1007118',
   // Has to match the board members who represent the association according to
   // its statutes and the register of associations
   representatives: ['Stipe Brnić (Vorstandsvorsitzender)'],

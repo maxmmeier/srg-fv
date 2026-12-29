@@ -11,4 +11,6 @@ ARG VITE_KEYCLOAK_CLIENT
 RUN npm run build
 
 FROM caddy:2-alpine
+# Part of the image, so that a changed Caddyfile replaces the container
+COPY --from=deploy Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv

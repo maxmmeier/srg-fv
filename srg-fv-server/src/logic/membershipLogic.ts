@@ -1,6 +1,7 @@
 import { getConnection, withTransaction } from './logicBase';
 import { decrypt, encrypt } from '../helper/encryption';
-import { ShortMembership } from '../entities/shortmembership';
+import { formatIban } from '../helper/iban';
+import { ShortMembership, SignatureStatus } from '../entities/shortmembership';
 import { Membership } from '../entities/membership';
 import { generateMembershipPdf } from '../helper/membershipPdfHelper';
 import { decodeSignature } from '../helper/signature';
@@ -16,6 +17,9 @@ export type MembershipData = Omit<
   'memberSignature' | 'sepaSignature'
 >;
 
+// What saving a member can destroy: the signatures or the open link to sign
+export type SignatureLoss = 'signatures' | 'request';
+
 const itemsPerPage = 15;
 
 // Applications without a confirmed email address are not members yet
@@ -25,6 +29,17 @@ export const isConfirmed = `
     FROM membership_confirmation c
     WHERE c.id = membership.id
   )`;
+
+const signatureStatus = `
+  CASE
+    WHEN memberSignature <> '' THEN 'signed'
+    WHEN EXISTS (
+      SELECT 1
+      FROM membership_signature_request r
+      WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
+    ) THEN 'requested'
+    ELSE 'missing'
+  END`;
 
 // Returns the id of the new membership
 async function insertMembership(
@@ -113,16 +128,7 @@ export async function getMemberships(
   const connection = getConnection();
 
   const sql = `
-    SELECT id, lastName, firstName,
-      CASE
-        WHEN memberSignature <> '' THEN 'signed'
-        WHEN EXISTS (
-          SELECT 1
-          FROM membership_signature_request r
-          WHERE r.id = membership.id AND r.expires > UTC_TIMESTAMP()
-        ) THEN 'requested'
-        ELSE 'missing'
-      END AS signatureStatus
+    SELECT id, lastName, firstName, ${signatureStatus} AS signatureStatus
     FROM membership
     WHERE (? or firstName like ? or lastName like ?) AND ${isConfirmed}
     ORDER BY lastName, firstName, id
@@ -157,16 +163,21 @@ export async function getMemberships(
   } as ShortMembershipList;
 }
 
-export async function getMembership(id: number): Promise<Membership> {
+export async function getMembership(
+  id: number,
+): Promise<Membership & { signatureStatus: SignatureStatus }> {
   const connection = getConnection();
 
   // The column is spelled isMemberNotAccountholder in the database
   const sql = `
-    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder
+    SELECT *, isMemberNotAccountHolder AS isMemberNotAccountHolder,
+      ${signatureStatus} AS signatureStatus
     FROM membership
     WHERE id = ?`;
 
-  const [rows] = await connection.execute<Membership[]>(sql, [id]);
+  const [rows] = await connection.execute<
+    (Membership & { signatureStatus: SignatureStatus })[]
+  >(sql, [id]);
   const membership = rows[0];
 
   if (!membership) {
@@ -176,7 +187,7 @@ export async function getMembership(id: number): Promise<Membership> {
   return decryptMembership(membership);
 }
 
-function decryptMembership(membership: Membership): Membership {
+function decryptMembership<T extends Membership>(membership: T): T {
   return {
     ...membership,
     iban: decrypt(membership.iban),
@@ -219,6 +230,13 @@ export async function getPdf(membership: Membership): Promise<MembershipPdf> {
   });
 }
 
+// Ignores spaces around the values, like the form does
+function toComparable(values: unknown[]): string {
+  return JSON.stringify(values, (_, value) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
+}
+
 // What the account holder agrees to by signing the SEPA mandate. The address is
 // left out, so that a typo or a move does not require new signatures.
 // The app warns the admin with the same rules, see mandate.ts there.
@@ -227,23 +245,46 @@ function getMandate(data: MembershipData): string {
     ? [data.lastNameSepa, data.firstNameSepa]
     : [data.lastName, data.firstName];
 
-  return JSON.stringify([
+  return toComparable([
     lastName,
     firstName,
     data.bank,
     data.bic,
-    data.iban,
+    formatIban(data.iban),
     data.mandate,
   ]);
 }
 
-// Returns false if there is no such member. An open signature link becomes
-// invalid, so that nobody signs data that has changed in the meantime. Existing
-// signatures are deleted if they were given for a different mandate.
+// Everything the member sees before signing. The app warns the admin with the
+// same rules, see mandate.ts there.
+function getSignedData(data: MembershipData): string {
+  return toComparable([
+    getMandate(data),
+    data.lastName,
+    data.firstName,
+    data.email,
+    data.dateOfBirth,
+    data.street,
+    data.zip,
+    data.city,
+    data.isMemberNotAccountHolder,
+    // Not shown and not used without a different account holder
+    ...(data.isMemberNotAccountHolder
+      ? [data.streetSepa, data.zipSepa, data.citySepa]
+      : []),
+  ]);
+}
+
+// An open signature link becomes invalid if the data has changed, so that nobody
+// signs something else than what they were shown. Existing signatures are deleted
+// if they were given for a different mandate. Nothing is saved if the admin has
+// not been warned about this: the member may have signed, or another admin may
+// have requested the signatures, while the admin was editing.
 export async function updateMembership(
   id: number,
   options: MembershipData,
-): Promise<boolean> {
+  warnedAbout: SignatureLoss | undefined,
+): Promise<'updated' | 'notFound' | 'notWarned'> {
   const sql = `
     UPDATE membership
     SET lastName = ?,
@@ -294,17 +335,37 @@ export async function updateMembership(
       FOR UPDATE`,
       [id],
     );
-    if (rows.length === 0) return false;
+    if (rows.length === 0) return 'notFound';
 
     const previous = toMembershipData(decryptMembership(rows[0]));
+    const isNewMandate = getMandate(previous) !== getMandate(options);
+    const isNewData = getSignedData(previous) !== getSignedData(options);
+    const isSigned = rows[0].memberSignature !== '';
 
-    await transaction.execute(sql, values);
-    await transaction.execute(
-      'DELETE FROM membership_signature_request WHERE id = ?',
+    const [requests] = await transaction.execute<RowDataPacket[]>(
+      `SELECT id
+      FROM membership_signature_request
+      WHERE id = ? AND expires > UTC_TIMESTAMP()
+      FOR UPDATE`,
       [id],
     );
 
-    if (getMandate(previous) !== getMandate(options)) {
+    let loss: SignatureLoss | undefined;
+    if (isSigned && isNewMandate) loss = 'signatures';
+    else if (!isSigned && isNewData && requests.length > 0) loss = 'request';
+
+    if (loss && loss !== warnedAbout) return 'notWarned';
+
+    await transaction.execute(sql, values);
+
+    if (isNewData) {
+      await transaction.execute(
+        'DELETE FROM membership_signature_request WHERE id = ?',
+        [id],
+      );
+    }
+
+    if (isNewMandate) {
       await transaction.execute(
         `UPDATE membership
         SET memberSignature = '', sepaSignature = ''
@@ -317,7 +378,7 @@ export async function updateMembership(
       ]);
     }
 
-    return true;
+    return 'updated';
   });
 }
 

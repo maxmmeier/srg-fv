@@ -1,3 +1,4 @@
+import '@fontsource-variable/open-sans';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { Apply } from './features/apply/Apply.tsx';

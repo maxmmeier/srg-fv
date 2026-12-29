@@ -42,7 +42,7 @@ Do not change a migration that has already run in production, add a new one inst
 
 # Production
 
-`docker-compose.yml` in the root folder runs everything on one Linux machine (2 vCPUs, 4 GB RAM, 40 GB SSD): the website, the API, Keycloak and MySQL. Only the web server can be reached from outside, on ports 80 and 443. It gets the HTTPS certificates by itself.
+`docker-compose.yml` in the root folder runs everything on one Linux machine (2 vCPUs, 4 GB RAM, 40 GB SSD): the website, the API, Keycloak and MySQL. Only the web server can be reached from outside, on ports 80 and 443. The admin console of Keycloak is blocked there and needs an SSH tunnel. The web server gets the HTTPS certificates by itself.
 
 ## First start
 
@@ -57,8 +57,12 @@ Do not change a migration that has already run in production, add a new one inst
 
 > `docker compose up -d --build`
 
-6. Open `https://<AUTH_DOMAIN>/admin` and log in with the admin from `.env`. Create a permanent admin in the realm `master`, then delete the temporary one.
-7. Switch to the realm `srg-fv` and create the users. Every user in this realm can see and edit all members.
+6. Open an SSH tunnel from your computer and keep it open. Then open `http://localhost:8081/admin` and log in with the admin from `.env`:
+
+> `ssh -L 8081:localhost:8081 <user>@<server>`
+
+7. Create a permanent admin in the realm `master` with the role `admin` and the required action **Configure OTP**. Log in with it, then delete the temporary admin. In `master`, also turn on **Realm settings > Security defenses > Brute force detection**, because the login itself can still be reached from outside.
+8. Switch to the realm `srg-fv` and create the users. Every user in this realm can see and edit all members.
 
 ## Operation
 

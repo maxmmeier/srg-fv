@@ -27,5 +27,9 @@
 }
 
 {$AUTH_DOMAIN} {
+	# The admin console and its API can only be reached through an SSH tunnel,
+	# see the README
+	respond /admin* 403
+
 	reverse_proxy keycloak:8080
 }

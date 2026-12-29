@@ -178,6 +178,10 @@ export function Privacy() {
             jeweiligen Frist auf, je nach Unterlage bis zu zehn Jahre.
             Rechtsgrundlage ist Art. 6 Abs. 1 lit. c DSGVO.
           </li>
+          <li>
+            Gelöschte Daten können noch in Sicherungskopien der Datenbank
+            enthalten sein. Diese löschen wir nach 90 Tagen.
+          </li>
         </ul>
       </LegalSection>
 

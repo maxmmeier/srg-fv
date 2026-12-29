@@ -76,7 +76,7 @@ This saves both databases to `backups/<date>.sql.gz`:
 
 > `bash deploy/backup.sh`
 
-Run it daily and copy the file to another machine. For example, this line in `crontab -e` runs it at 3 a.m., with the path to this folder adjusted:
+Backups are deleted after 90 days, as the privacy policy promises. Run it daily and copy the file to another machine, where old copies have to be deleted after 90 days as well. For example, this line in `crontab -e` runs it at 3 a.m., with the path to this folder adjusted:
 
 > `0 3 * * * bash /path/to/srg-fv/deploy/backup.sh`
 

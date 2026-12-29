@@ -47,6 +47,10 @@ export async function execute() {
       getAllMembershipsWithUnsetEmails,
       async ({ id }) => {
         const membership = await getMembership(id);
+        // An admin may have deleted the signatures while the emails before this
+        // one were sent. Signing again adds a new entry.
+        if (membership.signatureStatus !== 'signed') return;
+
         const pdf = await getPdf({
           ...membership,
           iban: maskIban(membership.iban),

@@ -11,6 +11,7 @@ import {
   updateMembership as internalUpdateMembership,
   deleteMembership as internalDeleteMembership,
   MembershipData,
+  SignatureLoss,
   toMembershipData,
 } from '../logic/membershipLogic';
 import {
@@ -136,15 +137,15 @@ export async function updateMembership(
   next: NextFunction,
 ) {
   try {
-    const { mayDeleteSignatures, ...data } = req.body as MembershipData & {
-      mayDeleteSignatures: boolean;
+    const { warnedAbout, ...data } = req.body as MembershipData & {
+      warnedAbout?: SignatureLoss;
     };
     const result = await internalUpdateMembership(
       parseInt(req.params.id),
       data,
-      mayDeleteSignatures,
+      warnedAbout,
     );
-    const status = { updated: 204, notFound: 404, wouldDeleteSignatures: 409 };
+    const status = { updated: 204, notFound: 404, notWarned: 409 };
 
     res.status(status[result]).json();
   } catch (error) {

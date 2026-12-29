@@ -17,22 +17,22 @@ import {
   MembershipInput,
   toMembershipData,
 } from '../apply/membershipSchema';
-import { hasMandateChanged, hasSignedDataChanged } from './mandate';
-import { SignatureStatus } from './types';
+import { getSignatureLoss } from './mandate';
+import { SignatureLoss, SignatureStatus } from './types';
 
 type Props = Readonly<{
   title: string;
-  // Left out for a new member
+  // As saved on the server, left out for a new member
   member?: MembershipData;
   signatureStatus?: SignatureStatus;
-  // The last save was rejected because the member has signed in the meantime
-  hasSignedMeanwhile?: boolean;
+  // The last save was rejected because of a change in the meantime
+  hasConflict?: boolean;
   handleClose: () => void;
   // Resolves once the request is done, the entries are kept if it failed
   handleConfirm: (
     member: MembershipData,
-    // True if the user was warned about it
-    mayDeleteSignatures: boolean,
+    // What the user was warned about
+    warnedAbout: SignatureLoss | undefined,
   ) => Promise<void>;
 }>;
 
@@ -42,7 +42,7 @@ export function MemberModal({
   title,
   member,
   signatureStatus = 'missing',
-  hasSignedMeanwhile = false,
+  hasConflict = false,
   handleClose,
   handleConfirm,
 }: Props) {
@@ -74,14 +74,7 @@ export function MemberModal({
 
   const current = watch();
   const showSepa = current.isMemberNotAccountHolder;
-  const losesSignatures =
-    signatureStatus === 'signed' &&
-    member !== undefined &&
-    hasMandateChanged(member, current);
-  const cancelsRequest =
-    signatureStatus === 'requested' &&
-    member !== undefined &&
-    hasSignedDataChanged(member, current);
+  const loss = member && getSignatureLoss(signatureStatus, member, current);
 
   // Otherwise the result of the save could close the modal of another member
   const close = () => {
@@ -114,7 +107,7 @@ export function MemberModal({
       <DialogTitle>{title}</DialogTitle>
       <form
         onSubmit={handleSubmit((data) =>
-          handleConfirm(toMembershipData(data), losesSignatures),
+          handleConfirm(toMembershipData(data), loss),
         )}>
         <DialogContent>
           <Grid container spacing={2}>
@@ -157,13 +150,17 @@ export function MemberModal({
             {textField('mandate')}
           </Grid>
 
-          {losesSignatures && (
+          {hasConflict && (
+            <Alert severity='error' sx={{ marginTop: 2 }}>
+              {t('memberConflict')}
+            </Alert>
+          )}
+          {loss === 'signatures' && (
             <Alert severity='warning' sx={{ marginTop: 2 }}>
-              {hasSignedMeanwhile && <p>{t('signedMeanwhileWarning')}</p>}
               {t('signaturesDeletedWarning')}
             </Alert>
           )}
-          {cancelsRequest && (
+          {loss === 'request' && (
             <Alert severity='warning' sx={{ marginTop: 2 }}>
               {t('signatureRequestCancelledWarning')}
             </Alert>

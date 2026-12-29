@@ -17,6 +17,9 @@ export type MembershipData = Omit<
   'memberSignature' | 'sepaSignature'
 >;
 
+// What saving a member can destroy: the signatures or the open link to sign
+export type SignatureLoss = 'signatures' | 'request';
+
 const itemsPerPage = 15;
 
 // Applications without a confirmed email address are not members yet
@@ -227,6 +230,13 @@ export async function getPdf(membership: Membership): Promise<MembershipPdf> {
   });
 }
 
+// Ignores spaces around the values, like the form does
+function toComparable(values: unknown[]): string {
+  return JSON.stringify(values, (_, value) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
+}
+
 // What the account holder agrees to by signing the SEPA mandate. The address is
 // left out, so that a typo or a move does not require new signatures.
 // The app warns the admin with the same rules, see mandate.ts there.
@@ -235,7 +245,7 @@ function getMandate(data: MembershipData): string {
     ? [data.lastNameSepa, data.firstNameSepa]
     : [data.lastName, data.firstName];
 
-  return JSON.stringify([
+  return toComparable([
     lastName,
     firstName,
     data.bank,
@@ -248,7 +258,7 @@ function getMandate(data: MembershipData): string {
 // Everything the member sees before signing. The app warns the admin with the
 // same rules, see mandate.ts there.
 function getSignedData(data: MembershipData): string {
-  return JSON.stringify([
+  return toComparable([
     getMandate(data),
     data.lastName,
     data.firstName,
@@ -267,14 +277,14 @@ function getSignedData(data: MembershipData): string {
 
 // An open signature link becomes invalid if the data has changed, so that nobody
 // signs something else than what they were shown. Existing signatures are deleted
-// if they were given for a different mandate. Without mayDeleteSignatures nothing
-// is saved in that case, because the admin has not been warned: the member may
-// have signed while the admin was editing.
+// if they were given for a different mandate. Nothing is saved if the admin has
+// not been warned about this: the member may have signed, or another admin may
+// have requested the signatures, while the admin was editing.
 export async function updateMembership(
   id: number,
   options: MembershipData,
-  mayDeleteSignatures: boolean,
-): Promise<'updated' | 'notFound' | 'wouldDeleteSignatures'> {
+  warnedAbout: SignatureLoss | undefined,
+): Promise<'updated' | 'notFound' | 'notWarned'> {
   const sql = `
     UPDATE membership
     SET lastName = ?,
@@ -329,15 +339,26 @@ export async function updateMembership(
 
     const previous = toMembershipData(decryptMembership(rows[0]));
     const isNewMandate = getMandate(previous) !== getMandate(options);
+    const isNewData = getSignedData(previous) !== getSignedData(options);
     const isSigned = rows[0].memberSignature !== '';
 
-    if (isNewMandate && isSigned && !mayDeleteSignatures) {
-      return 'wouldDeleteSignatures';
-    }
+    const [requests] = await transaction.execute<RowDataPacket[]>(
+      `SELECT id
+      FROM membership_signature_request
+      WHERE id = ? AND expires > UTC_TIMESTAMP()
+      FOR UPDATE`,
+      [id],
+    );
+
+    let loss: SignatureLoss | undefined;
+    if (isSigned && isNewMandate) loss = 'signatures';
+    else if (!isSigned && isNewData && requests.length > 0) loss = 'request';
+
+    if (loss && loss !== warnedAbout) return 'notWarned';
 
     await transaction.execute(sql, values);
 
-    if (getSignedData(previous) !== getSignedData(options)) {
+    if (isNewData) {
       await transaction.execute(
         'DELETE FROM membership_signature_request WHERE id = ?',
         [id],

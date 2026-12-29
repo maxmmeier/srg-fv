@@ -1,5 +1,6 @@
 import { formatIban } from '../apply/Iban';
 import { MembershipData } from '../apply/membershipSchema';
+import { SignatureLoss, SignatureStatus } from './types';
 
 // Same rules as getMandate on the server, which deletes the signatures if any
 // of this changes
@@ -37,16 +38,20 @@ function getSignedData(data: MembershipData): string {
   ]);
 }
 
-export function hasSignedDataChanged(
+// The server rejects the change if the user was not warned about the loss
+export function getSignatureLoss(
+  status: SignatureStatus,
   previous: MembershipData,
   current: MembershipData,
-): boolean {
-  return getSignedData(previous) !== getSignedData(current);
-}
-
-export function hasMandateChanged(
-  previous: MembershipData,
-  current: MembershipData,
-): boolean {
-  return getMandate(previous) !== getMandate(current);
+): SignatureLoss | undefined {
+  if (status === 'signed' && getMandate(previous) !== getMandate(current)) {
+    return 'signatures';
+  }
+  if (
+    status === 'requested' &&
+    getSignedData(previous) !== getSignedData(current)
+  ) {
+    return 'request';
+  }
+  return undefined;
 }

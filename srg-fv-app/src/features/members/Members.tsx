@@ -39,7 +39,7 @@ export function Members() {
     id: number;
     data: MembershipData;
     signatureStatus: SignatureStatus;
-    hasSignedMeanwhile?: boolean;
+    hasConflict?: boolean;
   } | null>(null);
 
   const [signatureMember, setSignatureMember] = useState<Member | null>(null);
@@ -85,18 +85,23 @@ export function Members() {
     };
   }, [currentPage, search, reloadCount]);
 
-  async function openEditModal({ id }: Member) {
-    setIsLoadingMember(true);
+  // The status in the list may be outdated, so this loads it as well
+  async function loadMember(id: number) {
     const res = await authRequest({ url: `membership/${id}` });
-    setIsLoadingMember(false);
+    if (!res) return undefined;
 
-    if (!res) return;
-
-    // The status in the list may be outdated
     const { signatureStatus, ...data } = res.data as MembershipData & {
       signatureStatus: SignatureStatus;
     };
-    setEditMember({ id, data, signatureStatus });
+    return { id, data, signatureStatus };
+  }
+
+  async function openEditModal({ id }: Member) {
+    setIsLoadingMember(true);
+    const member = await loadMember(id);
+    setIsLoadingMember(false);
+
+    if (member) setEditMember(member);
   }
 
   return (
@@ -238,25 +243,22 @@ export function Members() {
           })}
           member={editMember.data}
           signatureStatus={editMember.signatureStatus}
-          hasSignedMeanwhile={editMember.hasSignedMeanwhile}
+          hasConflict={editMember.hasConflict}
           handleClose={() => setEditMember(null)}
-          handleConfirm={async (data, mayDeleteSignatures) => {
+          handleConfirm={async (data, warnedAbout) => {
             const res = await authRequest({
               method: 'put',
               url: `membership/${editMember.id}`,
-              data: { ...data, mayDeleteSignatures },
+              data: { ...data, warnedAbout },
               validateStatus: (status) => status === 204 || status === 409,
             });
             if (!res) return;
 
-            // Nothing was saved. Keeps the modal open and shows the warning,
-            // saving again then deletes the signatures.
+            // Nothing was saved because the user was not warned. The modal keeps
+            // the entries and compares them with the current data from now on.
             if (res.status === 409) {
-              setEditMember({
-                ...editMember,
-                signatureStatus: 'signed',
-                hasSignedMeanwhile: true,
-              });
+              const member = await loadMember(editMember.id);
+              if (member) setEditMember({ ...member, hasConflict: true });
               return;
             }
 

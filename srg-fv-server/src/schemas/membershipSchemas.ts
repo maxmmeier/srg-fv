@@ -96,8 +96,8 @@ export const membershipDataSchema = z
 export const updateMembershipSchema = z
   .object({
     ...membershipFields,
-    // True if the admin was warned that saving deletes the signatures
-    mayDeleteSignatures: z.boolean().default(false),
+    // What the admin was warned about, see SignatureLoss
+    warnedAbout: z.enum(['signatures', 'request']).optional(),
   })
   .superRefine(checkAccountHolder);
 

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import membershipRoutes from './routes/membershipRoutes';
 import appointmentRoutes from './routes/appointmentRoutes';
+import contactRoutes from './routes/contactRoutes';
 import { errorHandler } from './middlewares/errorHandler';
 import dotenv from 'dotenv';
 import Keycloak, { KeycloakConfig } from 'keycloak-connect';
@@ -49,6 +50,7 @@ app.use(express.json());
 // Routes
 app.use('/api/membership', membershipRoutes);
 app.use('/api/appointment', appointmentRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Global error handler (should be after routes)
 app.use(errorHandler);

@@ -1,10 +1,11 @@
 import { MembershipPdf } from '@srg-fv/srg-fv-contract/membershipPdf';
 import { Membership } from '../entities/membership';
 import nodemailer from 'nodemailer';
-import type { Attachment } from 'nodemailer/lib/mailer';
+import type { Address, Options } from 'nodemailer/lib/mailer';
 import { promisify } from 'util';
 import fs from 'fs';
 import { assetPath } from '../helper/assets';
+import { ContactOptions } from '../schemas/contactSchemas';
 
 const readFileAsync = promisify(fs.readFile);
 
@@ -37,21 +38,26 @@ function escapeHtml(text: string) {
 }
 
 async function sendTemplate(
-  to: string,
+  to: string | Address,
   subject: string,
   template: string,
   values: Record<string, string>,
-  attachments: Attachment[] = [],
+  {
+    attachments = [],
+    ...options
+  }: Pick<Options, 'attachments' | 'bcc' | 'replyTo'> = {},
 ) {
   const html = await readFileAsync(assetPath(template), 'utf-8');
   const logo = await readFileAsync(assetPath('full_logo.png'));
 
   const info = await getTransporter().sendMail({
+    ...options,
     from: process.env.EMAIL_USER,
     to,
     subject,
     html: html.replace(/{{(\w+)}}/g, (_match, key) =>
-      escapeHtml(values[key] ?? ''),
+      // Outlook ignores the CSS that would keep the line breaks
+      escapeHtml(values[key] ?? '').replace(/\r?\n/g, '<br />'),
     ),
     attachments: [
       ...attachments,
@@ -73,7 +79,11 @@ export async function sendEmail(membership: Membership, pdf: MembershipPdf) {
       title: 'Beitrittserklärung zum Förderverein der SRG Stuttgart',
       Recipient: membership.firstName,
     },
-    [{ filename: pdf.fileName, content: pdf.base64, encoding: 'base64' }],
+    {
+      attachments: [
+        { filename: pdf.fileName, content: pdf.base64, encoding: 'base64' },
+      ],
+    },
   );
 }
 
@@ -109,6 +119,37 @@ export async function sendSignatureEmail(
       title: 'Bitte unterschreibe Deine Beitrittserklärung',
       Recipient: firstName,
       link: link.toString(),
+    },
+  );
+}
+
+// Goes to the person who filled in the contact form, the association gets a
+// blind copy. The address is not verified, so strangers could receive the
+// message too: that is why the form needs a captcha and the subject is fixed.
+export async function sendContactEmail({
+  name,
+  email,
+  phone,
+  message,
+}: ContactOptions) {
+  const association = process.env.EMAIL_USER ?? '';
+  const sender = { name, address: email };
+
+  await sendTemplate(
+    sender,
+    'Deine Nachricht an den Förderverein SRG Stuttgart',
+    'contactEmailTemplate.html',
+    {
+      title: 'Deine Nachricht an den Förderverein SRG Stuttgart',
+      Recipient: name,
+      email,
+      phone,
+      message,
+    },
+    {
+      bcc: association,
+      // Both, so that replies from either side reach the other one
+      replyTo: [association, sender],
     },
   );
 }

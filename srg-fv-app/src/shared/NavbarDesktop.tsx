@@ -14,7 +14,7 @@ export function NavbarDesktop() {
         underline='none'
         variant='h6'
         color='textPrimary'
-        sx={{ marginRight: 2, fontWeight: 600 }}>
+        sx={{ marginRight: 5, fontWeight: 600 }}>
         {t('supportAssociationSrgStuttgart')}
       </Link>
 

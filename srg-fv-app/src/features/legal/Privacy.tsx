@@ -20,8 +20,6 @@ export function Privacy() {
           {details.city}
           <br />
           E-Mail: {details.email}
-          <br />
-          Telefon: {details.phone}
         </p>
       </LegalSection>
 
